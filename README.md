@@ -55,12 +55,16 @@ Requisitos: .NET SDK 10 ou mais novo, Docker.
 # 1. Banco (SQL Server 2025 em localhost:14333; fica rodando)
 docker compose -f docker-compose.dev.yml up -d
 
-# 2. API (aplica as migrations sozinha em desenvolvimento)
+# 2. Chave de assinatura do JWT (uma vez por máquina; fica fora do repositório)
+dotnet user-secrets set "Jwt:Chave" "$(openssl rand -base64 48)" --project backend/AgendaFlow.Api
+
+# 3. API (aplica as migrations sozinha em desenvolvimento)
 dotnet run --project backend/AgendaFlow.Api
 ```
 
-- Swagger: http://localhost:5180/swagger
+- Swagger: http://localhost:5180/swagger (cadastre-se em `POST /api/auth/cadastro` e use o `tokenAcesso` no botão *Authorize*)
 - Health check: http://localhost:5180/api/health
+- E-mails (link de redefinição de senha) aparecem no log da API até a etapa 9.
 
 ### Testes
 
@@ -83,7 +87,7 @@ dotnet ef migrations add NomeDaMudanca --project backend/AgendaFlow.Infrastructu
 ## Etapas
 
 - [x] 1. Fundação: solução em camadas, modelo de dados, primeira migration, OpenAPI, testes, CI
-- [ ] 2. Autenticação e empresa: cadastro, login (JWT), recuperação de senha, isolamento por empresa
+- [x] 2. Autenticação e empresa: cadastro, login (JWT), recuperação de senha, isolamento por empresa
 - [ ] 3. Cadastros: clientes, serviços, profissionais (API + validação)
 - [ ] 4. Frontend do painel: layout, login, telas de cadastro
 - [ ] 5. Disponibilidade e agendamentos: grade, bloqueios, horários livres, conflito

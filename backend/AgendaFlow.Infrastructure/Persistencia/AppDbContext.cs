@@ -31,6 +31,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IEmpres
     public DbSet<Bloqueio> Bloqueios => Set<Bloqueio>();
     public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
+    /// <summary>Sessões (só a Infrastructure usa; fora do IAppDbContext).</summary>
+    public DbSet<TokenRenovacao> TokensRenovacao => Set<TokenRenovacao>();
+
     /// <summary>Lida a cada consulta (o filtro referencia esta propriedade, não um valor fixo).</summary>
     public Guid? EmpresaIdAtual => empresaAtual.EmpresaId;
 

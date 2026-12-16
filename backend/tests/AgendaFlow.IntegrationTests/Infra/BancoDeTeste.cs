@@ -39,6 +39,9 @@ public sealed class BancoDeTeste : IAsyncLifetime
         await _container.DisposeAsync();
     }
 
+    /// <summary>Um "navegador" novo (cookies próprios) falando com a API.</summary>
+    public Sessao NovaSessao(ApiDeTeste? api = null) => new((api ?? Api).CreateClient());
+
     /// <summary>Contexto do banco "logado" na empresa informada (null = sem empresa, ex.: página pública).</summary>
     public AppDbContext Contexto(Guid? empresaId = null) =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(Conexao).Options, new EmpresaFixa(empresaId));

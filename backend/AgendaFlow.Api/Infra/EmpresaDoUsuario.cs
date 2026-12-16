@@ -1,12 +1,11 @@
 using AgendaFlow.Application.Abstracoes;
+using AgendaFlow.Infrastructure.Identidade;
 
 namespace AgendaFlow.Api.Infra;
 
-/// <summary>Empresa atual = claim "empresa_id" do token do usuário logado (emitido na etapa de autenticação).</summary>
+/// <summary>Empresa atual = claim "empresa_id" do token de acesso do usuário logado.</summary>
 internal sealed class EmpresaDoUsuario(IHttpContextAccessor http) : IEmpresaAtual
 {
-    public const string Claim = "empresa_id";
-
     public Guid? EmpresaId =>
-        Guid.TryParse(http.HttpContext?.User.FindFirst(Claim)?.Value, out var id) ? id : null;
+        Guid.TryParse(http.HttpContext?.User.FindFirst(ClaimsAgendaFlow.EmpresaId)?.Value, out var id) ? id : null;
 }

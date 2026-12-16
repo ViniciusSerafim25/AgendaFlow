@@ -1,5 +1,10 @@
 using AgendaFlow.Application.Abstracoes;
+using AgendaFlow.Application.Autenticacao;
+using AgendaFlow.Infrastructure.Email;
+using AgendaFlow.Infrastructure.Identidade;
 using AgendaFlow.Infrastructure.Persistencia;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +24,41 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<InicializadorBanco>();
         services.AddSingleton(TimeProvider.System);
+
+        AddIdentidade(services);
+        services.AddSingleton<IEnviadorEmail, EnviadorEmailLog>();
         return services;
+    }
+
+    private static void AddIdentidade(IServiceCollection services)
+    {
+        // Só o núcleo do Identity (usuários, senhas, bloqueio, tokens de redefinição): sem cookies nem telas.
+        services.AddIdentityCore<Usuario>(o =>
+            {
+                // Senha: tamanho mínimo; exigir maiúscula/símbolo atrapalha mais do que protege.
+                o.Password.RequiredLength = 8;
+                o.Password.RequireDigit = false;
+                o.Password.RequireLowercase = false;
+                o.Password.RequireUppercase = false;
+                o.Password.RequireNonAlphanumeric = false;
+                o.Password.RequiredUniqueChars = 1;
+
+                o.Lockout.MaxFailedAccessAttempts = 5;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                o.Lockout.AllowedForNewUsers = true;
+
+                o.User.RequireUniqueEmail = true;
+            })
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddDefaultTokenProviders();
+
+        // Os tokens de redefinição de senha são protegidos pelo Data Protection; valem 2 horas e uma vez só
+        // (usar troca o security stamp, invalidando o token).
+        services.AddDataProtection().SetApplicationName("agendaflow");
+        services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(2));
+
+        services.AddOptions<OpcoesJwt>().BindConfiguration(OpcoesJwt.Secao).ValidateDataAnnotations().ValidateOnStart();
+        services.AddScoped<GeradorTokens>();
+        services.AddScoped<IServicoAutenticacao, ServicoAutenticacao>();
     }
 }

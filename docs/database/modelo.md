@@ -6,6 +6,7 @@ SQL Server (Azure SQL em produção). Gerado pelas migrations do EF Core em
 ```mermaid
 erDiagram
     Empresas ||--o{ Usuarios : "tem"
+    Usuarios ||--o{ TokensRenovacao : "tem"
     Empresas ||--o{ Clientes : "tem"
     Empresas ||--o{ Servicos : "oferece"
     Empresas ||--o{ Profissionais : "emprega"
@@ -25,6 +26,7 @@ erDiagram
 |---|---|---|
 | **Empresas** | Tenant: nome, `Slug` (página pública), fuso IANA, preferências da página pública | `Slug` único |
 | **Usuarios** (+ Claims, Logins, Tokens) | Login do painel (ASP.NET Core Identity), papel (Dono, Recepção) | Um usuário pertence a uma empresa |
+| **TokensRenovacao** | Sessões: hash SHA-256 do token de renovação, família, validade, uso e revogação | O token em si nunca é gravado; apagado em cascata com o usuário |
 | **Clientes** | Nome, telefone (só dígitos), e-mail, observações | Telefone único por empresa |
 | **Servicos** | Nome, duração, intervalo após, preço `decimal(10,2)`, ativo | |
 | **Profissionais** | Nome, contato, ativo | |
@@ -55,6 +57,8 @@ Assim o banco recusa, por exemplo, um agendamento da empresa A com o profissiona
 | `(EmpresaId, Inicio)` em Bloqueios | Bloqueios de um período |
 | `(EmpresaId, ProfissionalId, DiaSemana)` em HorariosTrabalho | Grade do profissional num dia da semana |
 | `(EmpresaId, Nome)` em Clientes, Serviços e Profissionais | Listagens e busca por nome |
+| `NormalizedEmail` único (filtrado `IS NOT NULL`) em Usuarios | Login por e-mail; um e-mail tem uma conta só, em qualquer empresa |
+| `Hash` único e `Familia` em TokensRenovacao | Achar o token na renovação; revogar a sessão inteira de uma vez |
 
 ## Restrições de integridade
 

@@ -16,6 +16,9 @@ internal sealed class UsuarioConfig : IEntityTypeConfiguration<Usuario>
         b.Property(x => x.Papel).HasConversion<byte>();
         b.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.EmpresaId);
+        // O Identity cria este índice sem unicidade; o login é por e-mail, então o banco também garante que é único.
+        b.HasIndex(x => x.NormalizedEmail).HasDatabaseName("EmailIndex")
+            .IsUnique().HasFilter("[NormalizedEmail] IS NOT NULL");
     }
 }
 

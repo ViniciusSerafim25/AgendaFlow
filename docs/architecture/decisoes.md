@@ -111,3 +111,39 @@ Reajustar um serviço não muda o histórico nem os horários já marcados.
 Os testes de integração usam um SQL Server descartável em container (Testcontainers), não o provedor InMemory nem
 SQLite: estes não aplicam chaves estrangeiras compostas, índices filtrados, `rowversion` nem o comportamento de
 transações e travas do SQL Server, que são justamente o que mais importa testar aqui.
+
+---
+
+## 11. Autenticação: JWT curto + token de renovação em cookie
+
+**Onde fica cada parte:** contratos (DTOs) e validações em `Application/Autenticacao`; o fluxo em si
+(`ServicoAutenticacao`) em `Infrastructure/Identidade`, porque depende do ASP.NET Core Identity (`UserManager`,
+hash de senha, travamento, tokens de redefinição). Os endpoints só traduzem HTTP ↔ serviço.
+
+**Tokens:**
+
+- **Acesso:** JWT HS256 de 15 minutos com `sub`, `email`, `nome`, `empresa_id` e `papel`. Vai no cabeçalho
+  `Authorization: Bearer`; o frontend guarda só em memória. A empresa do usuário vem daqui (decisão 1).
+- **Renovação:** 32 bytes aleatórios, válidos por 7 dias, entregues num cookie `HttpOnly`, `SameSite=Strict`,
+  restrito a `/api/auth` (JavaScript não lê, outros sites não enviam). No banco fica só o **hash SHA-256**:
+  um vazamento da tabela não abre sessões.
+- **Rotação com detecção de reuso:** cada renovação marca o token como usado (num `UPDATE` atômico, então duas
+  renovações simultâneas com o mesmo token não passam ambas) e emite outro da mesma *família*. Se um token já
+  usado aparece de novo, alguém tem uma cópia: a família inteira é revogada e a pessoa precisa entrar de novo.
+
+**Proteções:**
+
+- Senha errada e e-mail inexistente dão a mesma resposta, e o e-mail inexistente também calcula um hash
+  (tempo parecido), para não revelar quem tem conta. "Esqueci a senha" responde igual com ou sem conta.
+- 5 senhas erradas travam a conta por 15 minutos; limite de tentativas por IP nas rotas de conta (`Limites:AuthPorMinuto`).
+- Toda rota exige login por padrão (política de fallback); as públicas são marcadas uma a uma.
+- Redefinição de senha: link de uso único válido por 2 horas, com o token no fragmento (`#`) da URL, que não vai
+  para logs de servidor nem cabeçalho `Referer`. Ao redefinir, todas as sessões do usuário são revogadas.
+
+**Limitações conhecidas (aceitas):**
+
+- Um token de acesso já emitido continua válido até vencer (no máximo 15 min), mesmo depois de sair ou redefinir
+  a senha. É o custo de não consultar o banco a cada requisição.
+- As chaves do Data Protection (que assinam o link de redefinição) ficam no disco local em desenvolvimento.
+  Em produção (etapa 9) precisam ser persistidas e compartilhadas entre instâncias.
+- A chave do JWT nunca vai para o repositório: `user-secrets` em desenvolvimento, variável de ambiente em produção.

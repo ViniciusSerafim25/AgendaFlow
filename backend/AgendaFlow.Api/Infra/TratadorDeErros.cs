@@ -1,5 +1,7 @@
+using AgendaFlow.Application.Comum;
 using AgendaFlow.Domain.Comum;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace AgendaFlow.Api.Infra;
@@ -12,21 +14,38 @@ internal sealed class TratadorDeErros(IProblemDetailsService problemas) : IExcep
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception erro, CancellationToken ct)
     {
-        var (status, titulo, detalhe) = erro switch
+        ProblemDetails? problema = erro switch
         {
-            RegraDeNegocioException e => (StatusCodes.Status422UnprocessableEntity, "Regra de negócio", e.Message),
-            DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "Conflito",
+            ValidacaoException e => new ValidationProblemDetails(e.Erros.ToDictionary(x => x.Key, x => x.Value))
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Dados inválidos",
+            },
+            NaoAutorizadoException e => Problema(StatusCodes.Status401Unauthorized, "Não autorizado", e.Message),
+            ConflitoException e => ComExtras(Problema(StatusCodes.Status409Conflict, "Conflito", e.Message), e.Extras),
+            ContaTravadaException e => Problema(StatusCodes.Status423Locked, "Conta travada", e.Message),
+            RegraDeNegocioException e => Problema(StatusCodes.Status422UnprocessableEntity, "Regra de negócio", e.Message),
+            DbUpdateConcurrencyException => Problema(StatusCodes.Status409Conflict, "Conflito",
                 "Outra pessoa alterou este registro ao mesmo tempo. Recarregue e tente de novo."),
-            _ => (0, "", ""),
+            _ => null,
         };
-        if (status == 0) return false; // segue para o tratamento padrão (500)
+        if (problema is null) return false; // segue para o tratamento padrão (500)
 
-        http.Response.StatusCode = status;
+        http.Response.StatusCode = problema.Status!.Value;
         return await problemas.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = http,
             Exception = erro,
-            ProblemDetails = { Status = status, Title = titulo, Detail = detalhe },
+            ProblemDetails = problema,
         });
+    }
+
+    private static ProblemDetails Problema(int status, string titulo, string detalhe) =>
+        new() { Status = status, Title = titulo, Detail = detalhe };
+
+    private static ProblemDetails ComExtras(ProblemDetails p, IReadOnlyDictionary<string, object?> extras)
+    {
+        foreach (var (chave, valor) in extras) p.Extensions[chave] = valor;
+        return p;
     }
 }

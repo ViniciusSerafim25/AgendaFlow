@@ -25,11 +25,14 @@ public sealed class FundacaoTests(BancoDeTeste banco)
     }
 
     [Fact]
-    public async Task Rota_inexistente_responde_404_em_problem_details()
+    public async Task Rota_inexistente_responde_404_em_problem_details_para_quem_esta_logado()
     {
-        using var http = banco.Api.CreateClient();
-        var resposta = await http.GetAsync("/api/nao-existe", TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
-        Assert.Equal("application/problem+json", resposta.Content.Headers.ContentType?.MediaType);
+        using var s = banco.NovaSessao();
+        // Anônimo recebe 401 (a política padrão exige login), o que não revela quais rotas existem.
+        (await s.GetAsync("/api/nao-existe")).Esperar(HttpStatusCode.Unauthorized);
+
+        await s.CadastrarAsync();
+        var resposta = (await s.GetAsync("/api/nao-existe")).Esperar(HttpStatusCode.NotFound);
+        Assert.Equal("application/problem+json", resposta.Http.Content.Headers.ContentType?.MediaType);
     }
 }

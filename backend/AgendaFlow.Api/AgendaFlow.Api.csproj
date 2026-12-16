@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <!-- Endpoints HTTP, autenticação, middlewares e documentação (OpenAPI). -->
+  <PropertyGroup>
+    <!-- Segredos de desenvolvimento (ex.: Jwt:Chave) ficam fora do repositório: dotnet user-secrets. -->
+    <UserSecretsId>agendaflow-api</UserSecretsId>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AgendaFlow.Application\AgendaFlow.Application.csproj" />
     <ProjectReference Include="..\AgendaFlow.Infrastructure\AgendaFlow.Infrastructure.csproj" />
