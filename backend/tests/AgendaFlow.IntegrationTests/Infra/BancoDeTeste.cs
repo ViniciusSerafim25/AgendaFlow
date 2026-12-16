@@ -1,6 +1,9 @@
 using AgendaFlow.Application.Abstracoes;
+using AgendaFlow.Infrastructure.Identidade;
 using AgendaFlow.Infrastructure.Persistencia;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.MsSql;
 
 [assembly: AssemblyFixture(typeof(AgendaFlow.IntegrationTests.Infra.BancoDeTeste))]
@@ -41,6 +44,33 @@ public sealed class BancoDeTeste : IAsyncLifetime
 
     /// <summary>Um "navegador" novo (cookies próprios) falando com a API.</summary>
     public Sessao NovaSessao(ApiDeTeste? api = null) => new((api ?? Api).CreateClient());
+
+    /// <summary>
+    /// Cria um usuário da recepção na empresa do dono e devolve a sessão dele já logada.
+    /// (O cadastro de equipe pela API chega na etapa 8; aqui vai direto pelo Identity.)
+    /// </summary>
+    public async Task<Sessao> RecepcaoDeAsync(Sessao dono)
+    {
+        var email = $"recepcao-{Guid.NewGuid().ToString("N")[..12]}@teste.dev";
+        using (var escopo = Api.Services.CreateScope())
+        {
+            var usuarios = escopo.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+            var criado = await usuarios.CreateAsync(new Usuario
+            {
+                EmpresaId = dono.EmpresaId,
+                Nome = "Recepção Teste",
+                Email = email,
+                UserName = email,
+                Papel = PapelUsuario.Recepcao,
+                CriadoEm = DateTimeOffset.UtcNow,
+            }, Sessao.SenhaPadrao);
+            Assert.True(criado.Succeeded, string.Join("; ", criado.Errors.Select(e => e.Description)));
+        }
+
+        var sessao = NovaSessao();
+        (await sessao.EntrarAsync(email, Sessao.SenhaPadrao)).Esperar(System.Net.HttpStatusCode.OK);
+        return sessao;
+    }
 
     /// <summary>Contexto do banco "logado" na empresa informada (null = sem empresa, ex.: página pública).</summary>
     public AppDbContext Contexto(Guid? empresaId = null) =>

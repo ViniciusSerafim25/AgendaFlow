@@ -43,6 +43,8 @@ Destaques:
   chaves estrangeiras compostas no banco. Uma empresa nunca vê nem grava dados de outra, e há testes provando isso.
 - **Agenda sem conflitos, inclusive sob concorrência:** trava por profissional (`sp_getapplock`) na transação que
   confere e grava o horário; índice filtrado para a conferência ser rápida.
+- **Erros previsíveis:** formato inválido → 400 por campo, regra de negócio → 422, conflito → 409, outra empresa → 404.
+  Nenhum pedido malformado vira 500, e há testes para isso.
 - **Histórico confiável:** preço e duração são copiados no agendamento; datas em UTC com o fuso de cada empresa.
 
 Detalhes e alternativas descartadas em [`docs/architecture/decisoes.md`](docs/architecture/decisoes.md).
@@ -88,7 +90,7 @@ dotnet ef migrations add NomeDaMudanca --project backend/AgendaFlow.Infrastructu
 
 - [x] 1. Fundação: solução em camadas, modelo de dados, primeira migration, OpenAPI, testes, CI
 - [x] 2. Autenticação e empresa: cadastro, login (JWT), recuperação de senha, isolamento por empresa
-- [ ] 3. Cadastros: clientes, serviços, profissionais (API + validação)
+- [x] 3. Cadastros: clientes, serviços, profissionais (API + validação)
 - [ ] 4. Frontend do painel: layout, login, telas de cadastro
 - [ ] 5. Disponibilidade e agendamentos: grade, bloqueios, horários livres, conflito
 - [ ] 6. Calendário: dia, semana e mês

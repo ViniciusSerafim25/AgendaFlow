@@ -147,3 +147,37 @@ hash de senha, travamento, tokens de redefinição). Os endpoints só traduzem H
 - As chaves do Data Protection (que assinam o link de redefinição) ficam no disco local em desenvolvimento.
   Em produção (etapa 9) precisam ser persistidas e compartilhadas entre instâncias.
 - A chave do JWT nunca vai para o repositório: `user-secrets` em desenvolvimento, variável de ambiente em produção.
+
+---
+
+## 12. Cadastros: casos de uso na Application, regras nas entidades
+
+**Onde fica cada coisa:** `ServicoClientes`, `ServicoServicos` e `ServicoProfissionais` ficam em `Application`
+e usam `IAppDbContext` direto (decisão 4). São classes concretas, sem interface: só existe uma implementação e os
+testes de integração as exercitam pela API.
+
+**Três níveis de erro, cada um com seu status:**
+
+| Quem confere | O quê | Resposta |
+|---|---|---|
+| Validador (FluentValidation) | Formato do pedido: campo obrigatório, tamanho, e-mail, telefone, dia da semana | 400 com erros por campo |
+| Entidade do Domain | Regra de negócio: duração de 5 em 5, preço com 2 casas, faixas sem sobreposição | 422 com a mensagem |
+| Caso de uso / banco | Estado atual: telefone já usado, cliente com agendamento, registro inexistente | 409 / 404 |
+
+O validador reaproveita funções do Domain (ex.: `Telefone.EhValido`) em vez de repetir a regra. Os índices únicos e
+as chaves estrangeiras do banco são a última barreira: se duas gravações simultâneas passarem pela conferência,
+o tratador de erros transforma a recusa do banco em 409, não em 500.
+
+**Apagar ou desativar:**
+
+- Serviço e profissional são **desativados**, nunca apagados: agendamentos antigos apontam para eles.
+- Cliente pode ser **apagado** enquanto não tiver agendamento (cadastro por engano é comum). Com agendamento, 409.
+
+**Outra empresa = não existe.** Um id de outra empresa responde 404, igual a um id inexistente, tanto na leitura
+quanto na alteração. Não há como descobrir se o registro existe em outro lugar.
+
+**Permissões:** clientes são do dia a dia da recepção (dono e recepção alteram). Serviços e profissionais definem
+preço e agenda, então só o dono altera; a recepção consulta.
+
+**Concorrência nos cadastros:** quem salvar por último vence. O controle otimista (`rowversion`) fica nos
+agendamentos (etapa 5), onde uma gravação perdida causa dano real.

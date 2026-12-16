@@ -65,13 +65,28 @@ public sealed class Sessao(HttpClient http) : IDisposable
         return await EnviarAsync(pedido);
     }
 
+    public async Task<Resposta> PutAsync(string url, object corpo)
+    {
+        using var pedido = new HttpRequestMessage(HttpMethod.Put, url) { Content = JsonContent.Create(corpo) };
+        return await EnviarAsync(pedido);
+    }
+
+    public async Task<Resposta> DeleteAsync(string url)
+    {
+        using var pedido = new HttpRequestMessage(HttpMethod.Delete, url);
+        return await EnviarAsync(pedido);
+    }
+
+    /// <summary>Id do registro devolvido na resposta (campo "id").</summary>
+    public static Guid IdDe(Resposta r) => Guid.Parse(r.Texto("id")!);
+
     private async Task<Resposta> EnviarAsync(HttpRequestMessage pedido)
     {
         if (TokenAcesso is not null)
             pedido.Headers.Authorization = new AuthenticationHeaderValue("Bearer", TokenAcesso);
         var resposta = await Http.SendAsync(pedido, Ct);
         var texto = await resposta.Content.ReadAsStringAsync(Ct);
-        return new Resposta(resposta, texto.Length > 0 && texto.TrimStart().StartsWith('{') ? JsonDocument.Parse(texto).RootElement : default);
+        return new Resposta(resposta, texto.TrimStart() is ['{' or '[', ..] ? JsonDocument.Parse(texto).RootElement : default);
     }
 
     /// <summary>Usa este token em vez do da sessão (ex.: token adulterado ou vencido).</summary>

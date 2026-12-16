@@ -20,3 +20,6 @@ public sealed class ValidacaoException(IReadOnlyDictionary<string, string[]> err
 {
     public IReadOnlyDictionary<string, string[]> Erros { get; } = erros;
 }
+
+/// <summary>O registro não existe (ou é de outra empresa, o que dá no mesmo para quem pergunta). A API responde 404.</summary>
+public sealed class NaoEncontradoException(string mensagem) : Exception(mensagem);

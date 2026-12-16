@@ -86,6 +86,9 @@ app.UseRateLimiter();
 var api = app.MapGroup("/api");
 api.MapHealthChecks("/health").AllowAnonymous().WithTags("Sistema");
 api.MapAuth();
+api.MapClientes();
+api.MapServicos();
+api.MapProfissionais();
 
 app.Run();
 
