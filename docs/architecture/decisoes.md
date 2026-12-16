@@ -181,3 +181,37 @@ preço e agenda, então só o dono altera; a recepção consulta.
 
 **Concorrência nos cadastros:** quem salvar por último vence. O controle otimista (`rowversion`) fica nos
 agendamentos (etapa 5), onde uma gravação perdida causa dano real.
+
+---
+
+## 13. Frontend do painel: renderizado no navegador, mesma origem que a API
+
+**Mesma origem.** O navegador fala só com o Next; `/api/*` é repassado para a API .NET (`rewrites` em
+desenvolvimento, o proxy em produção). Isso faz o cookie de renovação (`SameSite=Strict`, `Path=/api/auth`)
+funcionar sem CORS e sem expor a API em outro domínio.
+
+**Token só em memória.** O token de acesso vive numa variável do módulo `lib/api/cliente.ts`, nunca em
+`localStorage`. Ao abrir ou recarregar o painel, a sessão é recuperada pelo cookie HttpOnly (`/api/auth/renovar`).
+Quando um pedido volta 401, o cliente HTTP renova **uma vez**, mesmo com vários pedidos falhando juntos (o token de
+renovação é de uso único: duas renovações paralelas seriam tratadas como reuso e derrubariam a sessão), e repete.
+
+**Painel no navegador, páginas de conta pré-renderizadas.** O servidor do Next não tem o token, então as telas do
+painel renderizam só no navegador (`use(browser())`). A proteção fica em cada página (`TelaDoPainel`), não no
+layout: com Cache Components, o layout precisa sempre renderizar as telas para o Next validar a navegação
+instantânea. Login, cadastro e a página inicial são HTML estático.
+
+**Navegação com Activity.** O Next 16 mantém telas visitadas montadas e escondidas. Por isso modais fecham ao
+esconder a tela, ids vêm de `useId` (nada de id fixo que colida com uma tela escondida) e os testes procuram só
+elementos visíveis.
+
+**Formulários.** React Hook Form + Zod conferem o formato enquanto a pessoa digita; a API continua decidindo.
+Erros 400 da API vão para os campos, 409/422 viram a mensagem do formulário. Formulários de conta usam
+`method="post"` e só habilitam o botão depois de o React assumir a página: um envio antes disso iria pelo GET
+nativo e colocaria a senha na URL.
+
+**Dados.** TanStack Query para cache, carregamento e atualização das listas depois de salvar. Componentes de
+interface próprios (botão, campos, modal com `<dialog>`, avisos), sem biblioteca de UI.
+
+**Testes.** Vitest + Testing Library para a lógica (cliente HTTP, máscaras, grade) e o editor da grade;
+Playwright ponta a ponta contra API e banco de verdade. No CI, por enquanto, lint, tipos, Vitest e build; o
+Playwright entra no CI junto com o Docker (etapa 9).

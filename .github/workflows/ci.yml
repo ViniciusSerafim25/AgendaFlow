@@ -1,4 +1,5 @@
-# Compila e roda todos os testes (unitários e de integração com SQL Server em container) a cada push e pull request.
+# Backend: compila e roda os testes (unitários e de integração com SQL Server em container).
+# Frontend: lint, tipos, testes de unidade e build. (Os testes ponta a ponta com Playwright rodam localmente até a etapa 9.)
 name: CI
 
 on:
@@ -26,3 +27,38 @@ jobs:
       # Os testes de integração sobem o SQL Server via Testcontainers (o Docker já vem no runner).
       - name: Testar
         run: dotnet test --solution AgendaFlow.slnx --no-build -c Release
+
+  frontend:
+    name: Frontend (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/agendaflow-web
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/agendaflow-web/package-lock.json
+
+      - name: Instalar
+        run: npm ci
+
+      - name: Gerar tipos das rotas
+        run: npx next typegen
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tipos
+        run: npm run tipos
+
+      - name: Testes de unidade
+        run: npm test
+
+      - name: Build
+        run: npm run build
