@@ -1,0 +1,28 @@
+# Compila e roda todos os testes (unitários e de integração com SQL Server em container) a cada push e pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restaurar
+        run: dotnet restore AgendaFlow.slnx
+
+      - name: Compilar
+        run: dotnet build AgendaFlow.slnx --no-restore -c Release
+
+      # Os testes de integração sobem o SQL Server via Testcontainers (o Docker já vem no runner).
+      - name: Testar
+        run: dotnet test --solution AgendaFlow.slnx --no-build -c Release

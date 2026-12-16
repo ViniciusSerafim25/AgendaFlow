@@ -1,0 +1,23 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Segredos e configurações locais
+.env
+.env.local
+.env.*.local
+appsettings.*.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db

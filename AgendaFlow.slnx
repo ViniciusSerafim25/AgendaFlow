@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/backend/">
+    <Project Path="backend/AgendaFlow.Api/AgendaFlow.Api.csproj" />
+    <Project Path="backend/AgendaFlow.Application/AgendaFlow.Application.csproj" />
+    <Project Path="backend/AgendaFlow.Domain/AgendaFlow.Domain.csproj" />
+    <Project Path="backend/AgendaFlow.Infrastructure/AgendaFlow.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="backend/tests/AgendaFlow.UnitTests/AgendaFlow.UnitTests.csproj" />
+    <Project Path="backend/tests/AgendaFlow.IntegrationTests/AgendaFlow.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/solucao/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="docker-compose.dev.yml" />
+    <File Path="README.md" />
+  </Folder>
+</Solution>

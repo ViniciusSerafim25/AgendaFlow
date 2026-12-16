@@ -1,0 +1,5 @@
+# Quebras de linha em LF no repositório (CI e containers rodam em Linux)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

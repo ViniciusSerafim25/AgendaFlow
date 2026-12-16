@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Casos de uso, DTOs, validações e interfaces. Não conhece SQL Server nem HTTP. -->
+  <ItemGroup>
+    <ProjectReference Include="..\AgendaFlow.Domain\AgendaFlow.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Só o núcleo do EF Core (DbSet, consultas LINQ), sem o provedor de banco. Ver docs/architecture/decisoes.md. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
+</Project>
