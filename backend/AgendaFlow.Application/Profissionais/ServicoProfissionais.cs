@@ -8,14 +8,13 @@ namespace AgendaFlow.Application.Profissionais;
 /// <summary>Quem atende: dados, serviços que faz e grade semanal. Não é apagado, só desativado.</summary>
 public sealed class ServicoProfissionais(IAppDbContext db, IEmpresaAtual empresa)
 {
-    public async Task<IReadOnlyList<ProfissionalResumo>> ListarAsync(bool? ativos, CancellationToken ct)
+    /// <summary>Com serviços e grade: a agenda usa a grade de todos para sombrear o que é fora do expediente.</summary>
+    public async Task<IReadOnlyList<ProfissionalDetalhe>> ListarAsync(bool? ativos, CancellationToken ct)
     {
-        var consulta = db.Profissionais.AsNoTracking();
+        IQueryable<Profissional> consulta = db.Profissionais.AsNoTracking().Include(p => p.Servicos).Include(p => p.Horarios);
         if (ativos is { } a) consulta = consulta.Where(p => p.Ativo == a);
-        return await consulta.OrderBy(p => p.Nome).ThenBy(p => p.Id)
-            .Select(p => new ProfissionalResumo(p.Id, p.Nome, p.Email, p.Telefone, p.Ativo,
-                p.Servicos.Select(s => s.ServicoId).ToList()))
-            .ToListAsync(ct);
+        var lista = await consulta.OrderBy(p => p.Nome).ThenBy(p => p.Id).ToListAsync(ct);
+        return [.. lista.Select(Detalhe)];
     }
 
     public async Task<ProfissionalDetalhe> ObterAsync(Guid id, CancellationToken ct) =>

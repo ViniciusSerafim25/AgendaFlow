@@ -22,6 +22,7 @@ public sealed class AutenticacaoTests(BancoDeTeste banco)
         var usuario = r.Json.GetProperty("usuario");
         Assert.Equal("Dono", usuario.GetProperty("papel").GetString());
         Assert.Equal($"barbearia-do-ze-{sufixo}", usuario.GetProperty("empresa").GetProperty("slug").GetString());
+        Assert.Equal("America/Sao_Paulo", usuario.GetProperty("empresa").GetProperty("fusoHorario").GetString());
         Assert.False(string.IsNullOrEmpty(s.TokenAcesso));
 
         // Token de renovação: cookie HttpOnly, SameSite=Strict, só para /api/auth.

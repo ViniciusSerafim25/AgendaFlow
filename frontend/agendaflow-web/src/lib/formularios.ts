@@ -23,3 +23,9 @@ export function aplicarErrosDaApi<T extends FieldValues>(
   if (Object.keys(erro.erros).length > 0) return sobras.length ? sobras.join(" ") : null;
   return mensagemDoErro(erro);
 }
+
+/** Mensagem única para formulários sem campos ligados à API: junta os erros por campo (400) ou usa a geral. */
+export function mensagemComCampos(erro: unknown): string {
+  if (erro instanceof ErroApi && Object.keys(erro.erros).length > 0) return Object.values(erro.erros).flat().join(" ");
+  return mensagemDoErro(erro);
+}

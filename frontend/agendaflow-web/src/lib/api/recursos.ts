@@ -5,13 +5,16 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { api } from "./cliente";
 import type {
   Cliente, ClienteRequest, FaixaHorario, Pagina, ProfissionalDetalhe, ProfissionalRequest,
-  ProfissionalResumo, Servico, ServicoRequest,
+  Servico, ServicoRequest, Agendamento, Bloqueio, BloqueioCriado, BloqueioRequest, Disponibilidade, MarcarRequest,
+  RemarcarRequest,
 } from "./tipos";
 
 export const chaves = {
   clientes: ["clientes"] as const,
   servicos: ["servicos"] as const,
   profissionais: ["profissionais"] as const,
+  /** Agendamentos, bloqueios e disponibilidade: qualquer alteração na agenda recarrega os três. */
+  agenda: ["agenda"] as const,
 };
 
 // ---------------- Clientes ----------------
@@ -81,7 +84,7 @@ export function useAtivarServico() {
 export function useProfissionais() {
   return useQuery({
     queryKey: chaves.profissionais,
-    queryFn: ({ signal }) => api<ProfissionalResumo[]>("/api/profissionais", { sinal: signal }),
+    queryFn: ({ signal }) => api<ProfissionalDetalhe[]>("/api/profissionais", { sinal: signal }),
   });
 }
 
@@ -126,3 +129,67 @@ export function useAtivarProfissional() {
     onSuccess: () => consultas.invalidateQueries({ queryKey: chaves.profissionais }),
   });
 }
+
+// ---------------- Agenda ----------------
+
+/** A recepção vê o que outra pessoa marcou sem recarregar: atualiza a cada minuto e ao voltar para a janela. */
+const ATUALIZAR_AGENDA_MS = 60_000;
+
+export function useAgendamentos(de: string, ate: string) {
+  return useQuery({
+    queryKey: [...chaves.agenda, "agendamentos", { de, ate }],
+    queryFn: ({ signal }) => api<Agendamento[]>(`/api/agendamentos?de=${de}&ate=${ate}`, { sinal: signal }),
+    placeholderData: keepPreviousData, // trocar de semana não "pisca" a grade
+    refetchInterval: ATUALIZAR_AGENDA_MS,
+  });
+}
+
+export function useBloqueios(de: string, ate: string) {
+  return useQuery({
+    queryKey: [...chaves.agenda, "bloqueios", { de, ate }],
+    queryFn: ({ signal }) => api<Bloqueio[]>(`/api/bloqueios?de=${de}&ate=${ate}`, { sinal: signal }),
+    placeholderData: keepPreviousData,
+    refetchInterval: ATUALIZAR_AGENDA_MS,
+  });
+}
+
+/** Horários livres do serviço no dia. Só consulta com serviço e data escolhidos. */
+export function useDisponibilidade(servicoId: string | null, data: string | null) {
+  return useQuery({
+    queryKey: [...chaves.agenda, "disponibilidade", { servicoId, data }],
+    queryFn: ({ signal }) =>
+      api<Disponibilidade>(`/api/disponibilidade?servicoId=${servicoId}&data=${data}`, { sinal: signal }),
+    enabled: !!servicoId && !!data,
+  });
+}
+
+function useAlterarAgenda<V, R>(executar: (v: V) => Promise<R>) {
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: executar,
+    // Também depois de erro: um 409 quer dizer que a tela estava desatualizada.
+    onSettled: () => consultas.invalidateQueries({ queryKey: chaves.agenda }),
+  });
+}
+
+export const useMarcar = () =>
+  useAlterarAgenda((dados: MarcarRequest) => api<Agendamento>("/api/agendamentos", { method: "POST", corpo: dados }));
+
+export const useRemarcar = () =>
+  useAlterarAgenda(({ id, dados }: { id: string; dados: RemarcarRequest }) =>
+    api<Agendamento>(`/api/agendamentos/${id}/horario`, { method: "PUT", corpo: dados }));
+
+export type AcaoAgendamento = "confirmar" | "concluir" | "falta" | "cancelar";
+
+export const useMudarAgendamento = () =>
+  useAlterarAgenda(({ id, acao, versao, motivo }: { id: string; acao: AcaoAgendamento; versao: string; motivo?: string | null }) =>
+    api<Agendamento>(`/api/agendamentos/${id}/${acao}`, {
+      method: "POST",
+      corpo: acao === "cancelar" ? { versao, motivo: motivo ?? null } : { versao },
+    }));
+
+export const useCriarBloqueio = () =>
+  useAlterarAgenda((dados: BloqueioRequest) => api<BloqueioCriado>("/api/bloqueios", { method: "POST", corpo: dados }));
+
+export const useExcluirBloqueio = () =>
+  useAlterarAgenda((id: string) => api<void>(`/api/bloqueios/${id}`, { method: "DELETE" }));

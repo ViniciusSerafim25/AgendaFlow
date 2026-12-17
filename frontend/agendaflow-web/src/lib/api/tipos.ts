@@ -6,6 +6,8 @@ export interface EmpresaResumo {
   id: string;
   nome: string;
   slug: string;
+  /** IANA, ex.: "America/Sao_Paulo". A agenda usa para saber "hoje" e a hora atual da empresa. */
+  fusoHorario: string;
 }
 
 export interface UsuarioLogado {
@@ -84,4 +86,77 @@ export interface ProfissionalRequest {
   nome: string;
   email: string | null;
   telefone: string | null;
+}
+
+// ---------------- Agenda ----------------
+// Horários "locais" vêm no fuso da empresa, sem deslocamento: "2026-12-21T14:30:00". Ao enviar: "2026-12-21T14:30".
+
+export type StatusAgendamento = "Pendente" | "Confirmado" | "Concluido" | "Cancelado" | "NaoCompareceu";
+
+export interface Agendamento {
+  id: string;
+  clienteId: string;
+  clienteNome: string;
+  clienteTelefone: string;
+  profissionalId: string;
+  profissionalNome: string;
+  servicoId: string;
+  servicoNome: string;
+  inicio: string;
+  fim: string;
+  /** Fim + intervalo depois do atendimento: até quando a agenda do profissional fica ocupada. */
+  ocupadoAte: string;
+  inicioUtc: string;
+  preco: number;
+  status: StatusAgendamento;
+  origem: "Painel" | "PaginaPublica";
+  observacoes: string | null;
+  motivoCancelamento: string | null;
+  /** Versão (rowversion, base64) que a tela tinha: devolvida em toda alteração. */
+  versao: string;
+}
+
+export interface MarcarRequest {
+  clienteId: string;
+  profissionalId: string;
+  servicoId: string;
+  inicio: string;
+  observacoes: string | null;
+  encaixe: boolean;
+}
+
+export interface RemarcarRequest {
+  profissionalId: string;
+  inicio: string;
+  versao: string;
+  encaixe: boolean;
+}
+
+export interface Disponibilidade {
+  data: string;
+  servicoId: string;
+  duracaoMinutos: number;
+  profissionais: { profissionalId: string; profissionalNome: string; horarios: string[] }[];
+}
+
+export interface Bloqueio {
+  id: string;
+  /** null = empresa toda. */
+  profissionalId: string | null;
+  profissionalNome: string | null;
+  inicio: string;
+  fim: string;
+  motivo: string | null;
+}
+
+export interface BloqueioRequest {
+  profissionalId: string | null;
+  inicio: string;
+  fim: string;
+  motivo: string | null;
+}
+
+export interface BloqueioCriado {
+  bloqueio: Bloqueio;
+  agendamentosAfetados: Agendamento[];
 }

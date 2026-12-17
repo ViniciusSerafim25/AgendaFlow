@@ -248,7 +248,7 @@ public sealed class ServicoAutenticacao(
         await db.Empresas.AsNoTracking().FirstAsync(e => e.Id == usuario.EmpresaId, ct);
 
     private static UsuarioLogado ParaResposta(Usuario u, Empresa e) =>
-        new(u.Id, u.Nome, u.Email ?? "", u.Papel.ToString(), new EmpresaResumo(e.Id, e.Nome, e.Slug));
+        new(u.Id, u.Nome, u.Email ?? "", u.Papel.ToString(), new EmpresaResumo(e.Id, e.Nome, e.Slug, e.FusoHorario));
 
     private async Task<string> SugerirSlugAsync(string slug, CancellationToken ct)
     {

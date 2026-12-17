@@ -13,7 +13,8 @@ public sealed record RedefinirSenhaRequest(string Email, string Token, string No
 
 // ---------- Respostas ----------
 
-public sealed record EmpresaResumo(Guid Id, string Nome, string Slug);
+/// <summary><c>FusoHorario</c> (IANA): a agenda mostra "hoje" e a hora atual no fuso da empresa, não no do navegador.</summary>
+public sealed record EmpresaResumo(Guid Id, string Nome, string Slug, string FusoHorario);
 
 public sealed record UsuarioLogado(Guid Id, string Nome, string Email, string Papel, EmpresaResumo Empresa);
 

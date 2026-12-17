@@ -102,6 +102,7 @@ public sealed class ServicosEProfissionaisTests(BancoDeTeste banco)
 
         var lista = (await s.GetAsync("/api/profissionais")).Esperar(HttpStatusCode.OK).Json;
         Assert.Equal(barba.ToString(), lista[0].GetProperty("servicoIds")[0].GetString());
+        Assert.Equal("10:00:00", lista[0].GetProperty("horarios")[0].GetProperty("inicio").GetString()); // a agenda usa a grade
 
         (await s.PostAsync($"/api/profissionais/{id}/desativar", null)).Esperar(HttpStatusCode.NoContent);
         Assert.Equal(0, (await s.GetAsync("/api/profissionais?ativos=true")).Json.GetArrayLength());

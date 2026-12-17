@@ -251,3 +251,29 @@ cancelado sozinho: a resposta lista os agendamentos afetados para a recepção a
 **409 ou 422.** Horário ocupado ou bloqueado é conflito (409): outra pessoa chegou antes, e escolher outro horário
 resolve. Fora do expediente, no passado, serviço inativo ou que o profissional não faz é regra de negócio (422).
 Versão desatualizada (`versao`, a `rowversion`) também é 409.
+
+---
+
+## 15. Calendário do painel: horário da empresa, estado no endereço
+
+**Sem fuso do navegador.** A API entrega horários locais da empresa (decisão 14), e a tela os trata como texto:
+`"2026-12-21T14:30:00"` vira "14:30" e uma posição em minutos, sem passar pelo `Date` do navegador. Um computador
+em outro fuso (viagem, recepção remota) mostra os mesmos horários da empresa. "Hoje" e a linha da hora atual vêm do
+fuso da empresa (`empresa.fusoHorario` na sessão), calculados com `Intl`. As contas de calendário (semana de
+segunda a domingo, mês em semanas inteiras, navegação, sobreposição) ficam em `lib/agenda.ts`, funções puras com
+testes de unidade.
+
+**Estado no endereço.** Visão, data, profissional e "mostrar cancelados" ficam na URL
+(`/painel/agenda?visao=semana&data=2026-12-21`). Recarregar, voltar no navegador e mandar o link para outra pessoa
+mostram a mesma tela.
+
+**Uma regra só, também na tela.** Os horários oferecidos ao marcar e remarcar vêm de `/api/disponibilidade`; a tela
+não recalcula expediente, intervalo ou conflito. O clique num espaço vazio só sugere um horário, que vale se estiver
+na lista. Quando outra pessoa marca antes (409), a mensagem aparece e agenda e horários são recarregados.
+
+**Atualização.** A agenda é recarregada a cada minuto e ao voltar para a janela (TanStack Query). Tempo real
+(SignalR) não compensa por enquanto: o conflito é resolvido no servidor de qualquer forma.
+
+**Sem biblioteca de calendário.** Uma grade de horas (CSS e posicionamento absoluto) serve as visões dia (uma
+coluna por profissional) e semana (uma coluna por dia); o mês é uma grade de 7 colunas. Agendamentos sobrepostos
+ficam lado a lado; o intervalo depois do atendimento aparece como uma faixa cinza abaixo do cartão.

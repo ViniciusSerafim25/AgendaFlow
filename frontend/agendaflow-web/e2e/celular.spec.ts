@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { cadastrar } from "./apoio";
+import { cadastrar, empresaComAgenda } from "./apoio";
 
 test("no celular, o menu vira gaveta e fecha ao navegar", async ({ page }) => {
   await cadastrar(page);
@@ -8,4 +8,11 @@ test("no celular, o menu vira gaveta e fecha ao navegar", async ({ page }) => {
   await menu.getByRole("link", { name: "Clientes" }).click();
   await expect(page.getByRole("heading", { name: "Clientes" })).toBeVisible();
   await expect(menu).toBeHidden();
+});
+
+test("no celular, a agenda abre na visão dia", async ({ page }) => {
+  const e = await empresaComAgenda(page);
+  await page.goto("/painel/agenda");
+  await expect(page.getByRole("button", { name: "Dia", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId(`coluna-${e.joao.id}`)).toBeAttached();
 });

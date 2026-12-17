@@ -9,8 +9,6 @@ public sealed record FaixaHorario(DayOfWeek DiaSemana, TimeOnly Inicio, TimeOnly
 
 public sealed record HorariosDoProfissionalRequest(IReadOnlyList<FaixaHorario> Faixas);
 
-public sealed record ProfissionalResumo(Guid Id, string Nome, string? Email, string? Telefone, bool Ativo, IReadOnlyList<Guid> ServicoIds);
-
 public sealed record ProfissionalDetalhe(
     Guid Id, string Nome, string? Email, string? Telefone, bool Ativo,
     IReadOnlyList<Guid> ServicoIds, IReadOnlyList<FaixaHorario> Horarios);
