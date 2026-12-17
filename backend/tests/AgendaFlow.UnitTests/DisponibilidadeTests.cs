@@ -164,4 +164,38 @@ public sealed class DisponibilidadeTests
         Assert.Equal("03:00", locais[^1]);
         Assert.All(livres, i => Assert.Equal(0, i.Offset.Ticks)); // tudo em UTC
     }
+
+    // ---------------- "Qualquer profissional" (página pública) ----------------
+
+    private static readonly Guid Ana = Guid.NewGuid(), Joao = Guid.NewGuid();
+
+    [Fact]
+    public void Qualquer_profissional_escolhe_o_livre_com_menos_atendimentos_no_dia()
+    {
+        var agendaAna = Agenda(ocupados: [new(Local(9), Local(9, 30)), new(Local(14), Local(14, 30))]);
+        var agendaJoao = Agenda(ocupados: [new(Local(15), Local(15, 30))]);
+        var (escolhido, motivo) = CalculadoraDisponibilidade.EscolherProfissional(
+            Local(10), MeiaHora, MeiaHora, [(Ana, agendaAna), (Joao, agendaJoao)], Painel);
+        Assert.Equal(Joao, escolhido);
+        Assert.Null(motivo);
+
+        // João ocupado às 15h: sobra a Ana, mesmo mais cheia.
+        (escolhido, _) = CalculadoraDisponibilidade.EscolherProfissional(
+            Local(15), MeiaHora, MeiaHora, [(Ana, agendaAna), (Joao, agendaJoao)], Painel);
+        Assert.Equal(Ana, escolhido);
+    }
+
+    [Fact]
+    public void Qualquer_profissional_sem_ninguem_livre_prefere_o_motivo_de_conflito()
+    {
+        var foraDaGrade = Agenda(grade: []);
+        var ocupado = Agenda(ocupados: [new(Local(10), Local(11))]);
+        var (escolhido, motivo) = CalculadoraDisponibilidade.EscolherProfissional(
+            Local(10), MeiaHora, MeiaHora, [(Ana, foraDaGrade), (Joao, ocupado)], Painel);
+        Assert.Null(escolhido);
+        Assert.Equal(MotivoIndisponivel.Ocupado, motivo!.Motivo); // 409: o horário existia e foi tomado
+
+        (_, motivo) = CalculadoraDisponibilidade.EscolherProfissional(Local(10), MeiaHora, MeiaHora, [(Ana, foraDaGrade)], Painel);
+        Assert.Equal(MotivoIndisponivel.ForaDoExpediente, motivo!.Motivo);
+    }
 }

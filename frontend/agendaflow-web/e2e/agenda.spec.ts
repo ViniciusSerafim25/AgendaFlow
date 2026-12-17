@@ -12,7 +12,7 @@ const cartao = (page: Page, hora: string) => page.getByRole("button", { name: ne
 
 test("marca clicando na grade, recebe o conflito, remarca e cancela", async ({ page }) => {
   test.setTimeout(90_000);
-  const e = await empresaComAgenda(page);
+  const e = await empresaComAgenda(page.request);
   const dia = diaFuturo();
   await page.goto(`/painel/agenda?visao=dia&data=${dia}`);
   await expect(page.getByTestId(`coluna-${e.joao.id}`)).toBeVisible();
@@ -64,7 +64,7 @@ test("marca clicando na grade, recebe o conflito, remarca e cancela", async ({ p
 
 test("bloqueio avisa quem ficou por cima e some ao excluir; dia, semana e mês ficam no endereço", async ({ page }) => {
   test.setTimeout(90_000);
-  const e = await empresaComAgenda(page);
+  const e = await empresaComAgenda(page.request);
   const dia = diaFuturo();
   await e.api("POST", "/api/agendamentos", {
     clienteId: e.cliente.id, profissionalId: e.joao.id, servicoId: e.servico.id, inicio: `${dia}T14:00`, observacoes: null, encaixe: false,

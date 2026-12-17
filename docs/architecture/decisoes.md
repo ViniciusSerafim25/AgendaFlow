@@ -15,8 +15,8 @@ plataforma. Adicionar o conceito de empresa depois, com dados gravados, exigiria
 
 1. **Aplicação** (`AppDbContext`):
    - *Leitura:* filtro global do EF Core `EmpresaId == empresa do usuário logado`. Sem usuário logado, nenhuma linha
-     volta: o padrão é negar. Fluxos sem login (página pública) usam `IgnoreQueryFilters()` e filtram a empresa
-     explicitamente, o que fica visível no código.
+     volta: o padrão é negar. Fluxos sem login (página pública) não desligam o filtro:
+     a empresa vem do endereço (`/empresa/{slug}`), ver decisão 16.
    - *Gravação:* com uma empresa logada, gravar ou apagar dado de outra empresa lança exceção antes de chegar ao banco.
 2. **Banco**: as chaves estrangeiras são compostas: `(EmpresaId, ProfissionalId)` referencia `Profissionais(EmpresaId, Id)`.
    Mesmo um bug que escape da primeira camada não consegue gravar um agendamento da empresa A com um profissional
@@ -277,3 +277,32 @@ na lista. Quando outra pessoa marca antes (409), a mensagem aparece e agenda e h
 **Sem biblioteca de calendário.** Uma grade de horas (CSS e posicionamento absoluto) serve as visões dia (uma
 coluna por profissional) e semana (uma coluna por dia); o mês é uma grade de 7 colunas. Agendamentos sobrepostos
 ficam lado a lado; o intervalo depois do atendimento aparece como uma faixa cinza abaixo do cartão.
+
+---
+
+## 16. Página pública: empresa pelo endereço, cliente pelo telefone, link secreto
+
+**Empresa pelo endereço.** As rotas `/api/publico/{slug}` passam por um filtro que acha a empresa pelo slug e a
+coloca no contexto da requisição. A "empresa atual" usa esse valor antes do token, então o filtro global, a trava
+de gravação entre empresas e a trava de agenda funcionam sem mudança e sem `IgnoreQueryFilters()`. Um dono logado
+que abre a página de outra empresa vê e marca na outra empresa, nunca na sua. Slug desconhecido: 404.
+
+**Uma regra só.** Os dias e horários livres saem da mesma `CalculadoraDisponibilidade` do painel, com
+`RegrasDeMarcacao.PaginaPublica`: antecedência mínima e janela de dias da empresa valem só para o cliente. A
+marcação usa a mesma trava por profissional; dois pedidos no mesmo horário: um vence, o outro recebe 409.
+
+**"Qualquer profissional".** O servidor trava todos os candidatos e escolhe o livre com menos agendamentos no dia
+(empate: ordem do cadastro). A tela não escolhe; mostra a união dos horários livres.
+
+**Cliente pelo telefone, sem login.** O telefone (só dígitos) identifica o cliente da empresa. Cliente que já existe
+não é alterado por quem preenche o formulário, e nenhuma resposta pública traz dados de cliente: digitar o
+telefone de outra pessoa não revela nada.
+
+**Link secreto em vez de conta.** Cada marcação gera um código aleatório (18 bytes, base64url, 24 caracteres) que vai
+no link `/empresa/{slug}/agendamento/{codigo}`. O banco guarda só o SHA-256 (`CodigoClienteHash`, índice único por
+empresa): um vazamento do banco não dá acesso aos links. Com o link o cliente vê o agendamento e pode cancelar até a
+antecedência mínima antes do início; depois disso, fala com a empresa. Código errado ou de outra empresa: 404.
+
+**Abuso.** Limite por IP: 10 marcações/cancelamentos e 120 consultas por minuto (configuráveis). A vitrine é lida
+pelo servidor do Next (renderizada no servidor para SEO e link compartilhado), por isso fica fora do limite. Na
+produção (etapa 9) entram `ForwardedHeaders` (IP real atrás do proxy) e captcha, além do e-mail com o link.

@@ -35,6 +35,12 @@ public sealed class Agendamento : IPertenceAEmpresa
     public DateTimeOffset? CanceladoEm { get; private set; }
     public string? MotivoCancelamento { get; private set; }
 
+    /// <summary>
+    /// Hash (SHA-256) do código secreto que o cliente recebe ao marcar pela página pública, para ver e cancelar
+    /// sem login. Só o hash fica no banco: quem lê o banco não consegue montar o link.
+    /// </summary>
+    public byte[]? CodigoClienteHash { get; private set; }
+
     /// <summary>Controle de concorrência otimista (rowversion no SQL Server).</summary>
     public byte[] Versao { get; private set; } = [];
 
@@ -92,6 +98,25 @@ public sealed class Agendamento : IPertenceAEmpresa
         if (Status != StatusAgendamento.Pendente)
             throw new RegraDeNegocioException("Só um agendamento pendente pode ser confirmado.");
         Status = StatusAgendamento.Confirmado;
+    }
+
+    public void DefinirCodigoDoCliente(byte[] hash)
+    {
+        if (hash.Length != 32) throw new ArgumentException("Hash SHA-256 esperado.", nameof(hash));
+        CodigoClienteHash = hash;
+    }
+
+    /// <summary>O cliente pode cancelar sozinho até a antecedência mínima da empresa; depois, só falando com ela.</summary>
+    public bool PodeSerCanceladoPeloCliente(TimeSpan antecedenciaMinima, DateTimeOffset agora) =>
+        Status is StatusAgendamento.Pendente or StatusAgendamento.Confirmado && agora <= Inicio - antecedenciaMinima;
+
+    public void CancelarPeloCliente(TimeSpan antecedenciaMinima, DateTimeOffset agora)
+    {
+        if (Status is not (StatusAgendamento.Pendente or StatusAgendamento.Confirmado))
+            throw new RegraDeNegocioException("Este agendamento não pode mais ser cancelado.");
+        if (!PodeSerCanceladoPeloCliente(antecedenciaMinima, agora))
+            throw new RegraDeNegocioException("O prazo para cancelar pela internet já passou. Fale com a empresa.");
+        Cancelar("Cancelado pelo cliente.", agora);
     }
 
     public void Cancelar(string? motivo, DateTimeOffset agora)

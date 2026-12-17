@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 export const SENHA = "senha-segura-123";
 
@@ -25,18 +25,21 @@ export const diaFuturo = (dias = 7) => new Date(Date.now() + dias * 86_400_000).
 /**
  * Empresa pronta para a agenda, criada direto pela API (o cadastro pela tela tem o próprio teste):
  * um serviço de 30 min + 10 de intervalo, dois profissionais com grade 08–12 e 13–18 todos os dias e uma cliente.
- * O cookie de renovação fica no navegador do teste: ao abrir o painel, a sessão já está ativa.
+ * Com page.request, o cookie de renovação fica no navegador do teste e o painel abre logado; com o `request`
+ * do teste (contexto separado), o navegador continua sem login, como um cliente na página pública.
  */
-export async function empresaComAgenda(page: Page) {
+export async function empresaComAgenda(requisicoes: APIRequestContext) {
   const dados = dadosNovos();
-  const cadastro = await page.request.post("/api/auth/cadastro", {
+  const cadastro = await requisicoes.post("/api/auth/cadastro", {
     data: { nomeEmpresa: dados.empresa, slug: null, nome: "Zé Teste", email: dados.email, senha: SENHA },
   });
   expect(cadastro.ok(), await cadastro.text()).toBeTruthy();
-  const token: string = (await cadastro.json()).tokenAcesso;
+  const sessao = await cadastro.json();
+  const token: string = sessao.tokenAcesso;
+  const slug: string = sessao.usuario.empresa.slug;
 
   async function api<T = { id: string }>(method: string, url: string, data?: unknown): Promise<T> {
-    const r = await page.request.fetch(url, { method, data, headers: { Authorization: `Bearer ${token}` } });
+    const r = await requisicoes.fetch(url, { method, data, headers: { Authorization: `Bearer ${token}` } });
     expect(r.ok(), `${method} ${url}: ${r.status()} ${await r.text()}`).toBeTruthy();
     return (r.status() === 204 ? null : await r.json()) as T;
   }
@@ -58,5 +61,5 @@ export async function empresaComAgenda(page: Page) {
   const joao = await profissional("João Barbeiro");
   const cliente = await api("POST", "/api/clientes", { nome: "Maria Cliente", telefone: "11988887777", email: null, observacoes: null });
 
-  return { ...dados, api, servico, ana, joao, cliente };
+  return { ...dados, slug, api, servico, ana, joao, cliente };
 }

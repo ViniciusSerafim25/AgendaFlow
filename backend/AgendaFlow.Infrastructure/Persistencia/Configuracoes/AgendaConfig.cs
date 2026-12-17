@@ -47,6 +47,7 @@ internal sealed class AgendamentoConfig : IEntityTypeConfiguration<Agendamento>
         b.Property(x => x.Observacoes).HasMaxLength(Agendamento.ObservacoesMaximo);
         b.Property(x => x.MotivoCancelamento).HasMaxLength(Agendamento.MotivoMaximo);
         b.Property(x => x.Versao).IsRowVersion();
+        b.Property(x => x.CodigoClienteHash).HasMaxLength(32);
 
         // Cliente, profissional e serviço obrigatoriamente da mesma empresa do agendamento.
         // Sem cascata: o histórico não some quando um cadastro é removido.
@@ -72,5 +73,7 @@ internal sealed class AgendamentoConfig : IEntityTypeConfiguration<Agendamento>
         // Calendário da empresa e histórico do cliente.
         b.HasIndex(x => new { x.EmpresaId, x.Inicio });
         b.HasIndex(x => new { x.EmpresaId, x.ClienteId, x.Inicio });
+        // Link do cliente (página pública): busca pelo hash do código; só agendamentos marcados por lá têm.
+        b.HasIndex(x => new { x.EmpresaId, x.CodigoClienteHash }).IsUnique().HasFilter("[CodigoClienteHash] IS NOT NULL");
     }
 }

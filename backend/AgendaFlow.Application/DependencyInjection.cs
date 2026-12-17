@@ -1,6 +1,7 @@
 using AgendaFlow.Application.Agenda;
 using AgendaFlow.Application.Clientes;
 using AgendaFlow.Application.Profissionais;
+using AgendaFlow.Application.Publico;
 using AgendaFlow.Application.Servicos;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<ServicoAgenda>();
         services.AddScoped<ServicoDisponibilidade>();
         services.AddScoped<ServicoBloqueios>();
+        services.AddScoped<ServicoPaginaPublica>();
         return services;
     }
 }

@@ -160,3 +160,47 @@ export interface BloqueioCriado {
   bloqueio: Bloqueio;
   agendamentosAfetados: Agendamento[];
 }
+
+// ---------------- Página pública ----------------
+
+export interface PaginaPublica {
+  nome: string;
+  slug: string;
+  telefone: string | null;
+  email: string | null;
+  endereco: string | null;
+  /** Primeiro e último dia com agendamento possível, no fuso da empresa. */
+  primeiroDia: string;
+  ultimoDia: string;
+  antecedenciaMinimaMinutos: number;
+  confirmacaoAutomatica: boolean;
+  servicos: { id: string; nome: string; descricao: string | null; duracaoMinutos: number; preco: number }[];
+  profissionais: { id: string; nome: string; servicoIds: string[] }[];
+}
+
+export interface PedidoPublico {
+  servicoId: string;
+  /** null = qualquer profissional. */
+  profissionalId: string | null;
+  inicio: string;
+  nome: string;
+  telefone: string;
+  email: string | null;
+  observacoes: string | null;
+}
+
+export interface AgendamentoPublico {
+  status: StatusAgendamento;
+  inicio: string;
+  fim: string;
+  servicoNome: string;
+  profissionalNome: string;
+  preco: number;
+  podeCancelar: boolean;
+  cancelavelAte: string;
+}
+
+export interface MarcacaoPublica {
+  codigo: string;
+  agendamento: AgendamentoPublico;
+}

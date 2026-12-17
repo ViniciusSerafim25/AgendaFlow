@@ -33,7 +33,7 @@ erDiagram
 | **ProfissionalServicos** | Quem faz qual serviço | PK `(EmpresaId, ProfissionalId, ServicoId)` |
 | **HorariosTrabalho** | Grade semanal: dia, início e fim (`time`, horário local) | Várias faixas por dia; o almoço é o vão entre elas |
 | **Bloqueios** | Períodos sem atendimento | Sem profissional = empresa toda |
-| **Agendamentos** | Cliente + profissional + serviço, início/fim, status, origem, preço copiado | `rowversion`; índice de ocupação filtrado |
+| **Agendamentos** | Cliente + profissional + serviço, início/fim, status, origem, preço copiado | `rowversion`; índice de ocupação filtrado; `CodigoClienteHash` (SHA-256 do link do cliente) |
 
 ## Isolamento entre empresas no banco
 
@@ -54,6 +54,7 @@ Assim o banco recusa, por exemplo, um agendamento da empresa A com o profissiona
 | `IX_Agendamentos_Ocupacao` `(EmpresaId, ProfissionalId, Inicio)` INCLUDE `(OcupadoAte, Status)` WHERE `Status <> 3` | Conferir conflito e calcular horários livres de um profissional. Filtrado: cancelados não ocupam horário |
 | `(EmpresaId, Inicio)` em Agendamentos | Calendário da empresa (dia, semana, mês) |
 | `(EmpresaId, ClienteId, Inicio)` em Agendamentos | Histórico do cliente |
+| `(EmpresaId, CodigoClienteHash)` único, WHERE `CodigoClienteHash IS NOT NULL` | Abrir o agendamento pelo link do cliente (página pública) |
 | `(EmpresaId, Inicio)` em Bloqueios | Bloqueios de um período |
 | `(EmpresaId, ProfissionalId, DiaSemana)` em HorariosTrabalho | Grade do profissional num dia da semana |
 | `(EmpresaId, Nome)` em Clientes, Serviços e Profissionais | Listagens e busca por nome |

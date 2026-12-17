@@ -47,14 +47,22 @@ builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
     .AddPolicy(Politicas.Dono, p => p.RequireRole(nameof(PapelUsuario.Dono)));
 
-// ---- Limite de tentativas por IP nas rotas de conta (força bruta, cadastro em massa) ----
+// ---- Limites por IP: rotas de conta (força bruta, cadastro em massa) e página pública (robôs marcando) ----
 var authPorMinuto = builder.Configuration.GetValue("Limites:AuthPorMinuto", 10);
+var publicoAlteracoesPorMinuto = builder.Configuration.GetValue("Limites:PublicoAlteracoesPorMinuto", 10);
+var publicoConsultasPorMinuto = builder.Configuration.GetValue("Limites:PublicoConsultasPorMinuto", 120);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy(AuthEndpoints.PoliticaLimite, http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authPorMinuto, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy(PublicoEndpoints.PoliticaAlteracao, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = publicoAlteracoesPorMinuto, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy(PublicoEndpoints.PoliticaConsulta, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "desconhecido",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = publicoConsultasPorMinuto, Window = TimeSpan.FromMinutes(1) }));
 });
 
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("banco");
@@ -90,6 +98,7 @@ api.MapClientes();
 api.MapServicos();
 api.MapProfissionais();
 api.MapAgenda();
+api.MapPublico();
 
 app.Run();
 

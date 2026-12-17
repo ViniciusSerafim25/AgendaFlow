@@ -105,4 +105,34 @@ public sealed class AgendamentoTests
         var deOutra = new Servico(Guid.NewGuid(), "Corte", 30, 45m);
         Assert.Throws<RegraDeNegocioException>(() => Novo(deOutra));
     }
+
+    // ---------------- Cancelamento pelo cliente (link da página pública) ----------------
+
+    [Fact]
+    public void Cliente_cancela_ate_a_antecedencia_minima()
+    {
+        var umaHora = TimeSpan.FromHours(1);
+        var a = Novo();
+        Assert.True(a.PodeSerCanceladoPeloCliente(umaHora, a.Inicio.AddHours(-1)));
+        Assert.False(a.PodeSerCanceladoPeloCliente(umaHora, a.Inicio.AddMinutes(-59)));
+
+        var tarde = Assert.Throws<RegraDeNegocioException>(() => a.CancelarPeloCliente(umaHora, a.Inicio.AddMinutes(-30)));
+        Assert.Contains("prazo", tarde.Message);
+
+        a.CancelarPeloCliente(umaHora, a.Inicio.AddHours(-2));
+        Assert.Equal(StatusAgendamento.Cancelado, a.Status);
+        Assert.Equal("Cancelado pelo cliente.", a.MotivoCancelamento);
+        Assert.False(a.PodeSerCanceladoPeloCliente(umaHora, a.Inicio.AddHours(-2))); // já cancelado
+        Assert.Throws<RegraDeNegocioException>(() => a.CancelarPeloCliente(umaHora, a.Inicio.AddHours(-2)));
+    }
+
+    [Fact]
+    public void Codigo_do_cliente_guarda_so_um_hash_sha256()
+    {
+        var a = Novo();
+        Assert.Null(a.CodigoClienteHash);
+        Assert.Throws<ArgumentException>(() => a.DefinirCodigoDoCliente(new byte[10]));
+        a.DefinirCodigoDoCliente(new byte[32]);
+        Assert.Equal(32, a.CodigoClienteHash!.Length);
+    }
 }

@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AgendaFlow.IntegrationTests.Infra;
 
 /// <summary>A API de verdade, em memória, ligada ao SQL Server do container.</summary>
-public sealed class ApiDeTeste(string conexao, int authPorMinuto = 10_000) : WebApplicationFactory<Program>
+public sealed class ApiDeTeste(string conexao, int authPorMinuto = 10_000, int publicoPorMinuto = 10_000) : WebApplicationFactory<Program>
 {
     /// <summary>Chave só dos testes (a de desenvolvimento fica no user-secrets; a de produção, no ambiente).</summary>
     public const string ChaveJwt = "chave-dos-testes-de-integracao-agendaflow-0123456789";
@@ -24,6 +24,8 @@ public sealed class ApiDeTeste(string conexao, int authPorMinuto = 10_000) : Web
         builder.UseSetting("App:UrlFrontend", "http://app.teste");
         // Limite de tentativas alto para os testes não esbarrarem nele (há um teste próprio com limite baixo).
         builder.UseSetting("Limites:AuthPorMinuto", authPorMinuto.ToString());
+        builder.UseSetting("Limites:PublicoAlteracoesPorMinuto", publicoPorMinuto.ToString());
+        builder.UseSetting("Limites:PublicoConsultasPorMinuto", "10000");
         builder.ConfigureTestServices(s => s.AddSingleton<IEnviadorEmail>(Emails));
     }
 }

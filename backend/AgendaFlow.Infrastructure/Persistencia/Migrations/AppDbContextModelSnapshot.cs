@@ -34,6 +34,10 @@ namespace AgendaFlow.Infrastructure.Persistencia.Migrations
                     b.Property<Guid>("ClienteId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<byte[]>("CodigoClienteHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("varbinary(32)");
+
                     b.Property<DateTimeOffset>("CriadoEm")
                         .HasColumnType("datetimeoffset");
 
@@ -80,6 +84,10 @@ namespace AgendaFlow.Infrastructure.Persistencia.Migrations
                         .HasColumnType("rowversion");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId", "CodigoClienteHash")
+                        .IsUnique()
+                        .HasFilter("[CodigoClienteHash] IS NOT NULL");
 
                     b.HasIndex("EmpresaId", "Inicio");
 

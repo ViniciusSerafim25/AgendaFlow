@@ -88,6 +88,33 @@ public static class CalculadoraDisponibilidade
         return livres;
     }
 
+    /// <summary>
+    /// "Qualquer profissional": entre os candidatos livres no horário, o com menos atendimentos naquele dia
+    /// (divide o trabalho); empate fica com a ordem recebida. Se ninguém está livre, devolve o motivo:
+    /// ocupado/bloqueado tem prioridade (o horário existia, alguém chegou antes); senão, o do primeiro candidato.
+    /// </summary>
+    public static (Guid? ProfissionalId, Indisponivel? Motivo) EscolherProfissional(
+        DateTimeOffset inicio, TimeSpan duracao, TimeSpan tempoNaAgenda,
+        IReadOnlyList<(Guid Id, AgendaDoProfissional Agenda)> candidatos, RegrasDeMarcacao regras)
+    {
+        var motivos = new List<Indisponivel>();
+        var livres = new List<(Guid Id, int NoDia)>();
+        foreach (var (id, agenda) in candidatos)
+        {
+            if (Conferir(inicio, duracao, tempoNaAgenda, agenda, regras) is { } motivo)
+            {
+                motivos.Add(motivo);
+                continue;
+            }
+            var dia = DiaLocal(inicio, agenda.Fuso);
+            livres.Add((id, agenda.Ocupados.Count(o => DiaLocal(o.Inicio, agenda.Fuso) == dia)));
+        }
+
+        if (livres.Count > 0) return (livres.MinBy(l => l.NoDia).Id, null);
+        var conflito = motivos.FirstOrDefault(m => m.Motivo is MotivoIndisponivel.Ocupado or MotivoIndisponivel.Bloqueado);
+        return (null, conflito ?? motivos.FirstOrDefault() ?? new(MotivoIndisponivel.ForaDoExpediente, "Nenhum profissional atende este serviço."));
+    }
+
     /// <summary>Faixas da grade no dia local informado, em UTC.</summary>
     private static IEnumerable<Intervalo> FaixasDoDia(DateOnly dia, AgendaDoProfissional agenda) =>
         agenda.Grade
