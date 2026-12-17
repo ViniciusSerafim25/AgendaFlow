@@ -34,6 +34,7 @@ erDiagram
 | **HorariosTrabalho** | Grade semanal: dia, início e fim (`time`, horário local) | Várias faixas por dia; o almoço é o vão entre elas |
 | **Bloqueios** | Períodos sem atendimento | Sem profissional = empresa toda |
 | **Agendamentos** | Cliente + profissional + serviço, início/fim, status, origem, preço copiado | `rowversion`; índice de ocupação filtrado; `CodigoClienteHash` (SHA-256 do link do cliente) |
+| **DataProtectionKeys** | Chaves do ASP.NET Core Data Protection (XML) | Sem empresa: são da aplicação; guardadas no banco para os links de convite e de senha valerem depois de reiniciar a API |
 
 ## Isolamento entre empresas no banco
 

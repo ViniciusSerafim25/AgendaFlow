@@ -1,0 +1,13 @@
+# Contexto da imagem da API: só o backend e os arquivos da raiz que ele usa.
+**/bin/
+**/obj/
+**/TestResults/
+.git/
+.vs/
+.github/
+frontend/
+docs/
+backend/tests/
+.env
+.env.*
+**/appsettings.*.local.json

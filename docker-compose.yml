@@ -1,0 +1,94 @@
+# AgendaFlow completo em modo produção, só nesta máquina:
+#   cp .env.exemplo .env   (e troque os valores)
+#   docker compose up -d --build
+# Site: http://localhost:8080 · E-mails enviados (Mailpit): http://localhost:8025
+# Empresa de exemplo (opcional): docker compose run --rm api dados-de-exemplo
+#
+# É um ambiente para testar, não um deploy: as portas só abrem em 127.0.0.1 e não há HTTPS.
+# O banco de desenvolvimento (docker-compose.dev.yml, porta 14333) é outro e não é tocado.
+name: agendaflow-local
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_SENHA:?defina SQL_SENHA no .env}
+      MSSQL_PID: "Developer"
+    volumes:
+      - sqldata:/var/opt/mssql
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      retries: 10
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/AgendaFlow.Api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__AgendaFlow: "Server=sqlserver,1433;Database=AgendaFlow;User Id=sa;Password=${SQL_SENHA};TrustServerCertificate=True"
+      Banco__AplicarMigrationsAoIniciar: "true"
+      Jwt__Chave: ${JWT_CHAVE:?defina JWT_CHAVE no .env}
+      App__UrlFrontend: "http://localhost:8080"
+      Email__Smtp__Host: mailpit
+      Email__Smtp__Porta: "1025"
+      Email__Smtp__Seguro: "false"
+      # Só o Caddy (IP fixo abaixo) pode informar o IP do visitante.
+      Proxy__RedesConfiaveis: "172.30.231.10/32"
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      retries: 10
+      start_period: 20s
+
+  web:
+    build:
+      context: frontend/agendaflow-web
+      args:
+        API_URL: http://api:8080
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      # A página pública é montada no servidor e busca os dados direto na API.
+      API_URL: http://api:8080
+    networks: [interna]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [api, web]
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    networks:
+      interna:
+        ipv4_address: 172.30.231.10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks: [interna]
+
+networks:
+  interna:
+    ipam:
+      config:
+        - subnet: 172.30.231.0/24
+
+volumes:
+  sqldata:
+  caddydata:

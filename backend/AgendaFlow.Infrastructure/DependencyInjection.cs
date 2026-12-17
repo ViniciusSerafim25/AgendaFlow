@@ -2,6 +2,7 @@ using AgendaFlow.Application.Abstracoes;
 using AgendaFlow.Application.Autenticacao;
 using AgendaFlow.Application.Equipe;
 using AgendaFlow.Infrastructure.Email;
+using AgendaFlow.Infrastructure.Exemplo;
 using AgendaFlow.Infrastructure.Identidade;
 using AgendaFlow.Infrastructure.Persistencia;
 using Microsoft.AspNetCore.DataProtection;
@@ -25,10 +26,16 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<ITravaDeAgenda, Agenda.TravaDeAgenda>();
         services.AddScoped<InicializadorBanco>();
+        services.AddScoped<DadosDeExemplo>();
         services.AddSingleton(TimeProvider.System);
 
         AddIdentidade(services);
-        services.AddSingleton<IEnviadorEmail, EnviadorEmailLog>();
+        // E-mail: SMTP quando configurado (Mailpit no Docker Compose); senão, só no log (desenvolvimento e testes).
+        services.AddOptions<OpcoesSmtp>().BindConfiguration(OpcoesSmtp.Secao).ValidateDataAnnotations();
+        if (!string.IsNullOrWhiteSpace(config[$"{OpcoesSmtp.Secao}:Host"]))
+            services.AddSingleton<IEnviadorEmail, EnviadorEmailSmtp>();
+        else
+            services.AddSingleton<IEnviadorEmail, EnviadorEmailLog>();
         return services;
     }
 
@@ -57,7 +64,7 @@ public static class DependencyInjection
 
         // Os tokens de redefinição de senha são protegidos pelo Data Protection; valem 2 horas e uma vez só
         // (usar troca o security stamp, invalidando o token).
-        services.AddDataProtection().SetApplicationName("agendaflow");
+        services.AddDataProtection().SetApplicationName("agendaflow").PersistKeysToDbContext<AppDbContext>();
         services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(2));
 
         services.AddOptions<OpcoesJwt>().BindConfiguration(OpcoesJwt.Secao).ValidateDataAnnotations().ValidateOnStart();

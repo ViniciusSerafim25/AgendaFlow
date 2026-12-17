@@ -149,8 +149,8 @@ hash de senha, travamento, tokens de redefinição). Os endpoints só traduzem H
 
 - Um token de acesso já emitido continua válido até vencer (no máximo 15 min), mesmo depois de sair ou redefinir
   a senha. É o custo de não consultar o banco a cada requisição.
-- As chaves do Data Protection (que assinam o link de redefinição) ficam no disco local em desenvolvimento.
-  Em produção (etapa 9) precisam ser persistidas e compartilhadas entre instâncias.
+- As chaves do Data Protection (que assinam o link de redefinição) ficam no banco, na tabela `DataProtectionKeys`
+  (decisão 18), para os links valerem depois de reiniciar a API.
 - A chave do JWT nunca vai para o repositório: `user-secrets` em desenvolvimento, variável de ambiente em produção.
 
 ---
@@ -218,8 +218,8 @@ nativo e colocaria a senha na URL.
 interface próprios (botão, campos, modal com `<dialog>`, avisos), sem biblioteca de UI.
 
 **Testes.** Vitest + Testing Library para a lógica (cliente HTTP, máscaras, grade) e o editor da grade;
-Playwright ponta a ponta contra API e banco de verdade. No CI, por enquanto, lint, tipos, Vitest e build; o
-Playwright entra no CI junto com o Docker (etapa 9).
+Playwright ponta a ponta contra API e banco de verdade. No CI: lint, tipos, Vitest, build e,
+desde a etapa 9, o Playwright (decisão 18).
 
 ---
 
@@ -304,8 +304,9 @@ empresa): um vazamento do banco não dá acesso aos links. Com o link o cliente 
 antecedência mínima antes do início; depois disso, fala com a empresa. Código errado ou de outra empresa: 404.
 
 **Abuso.** Limite por IP: 10 marcações/cancelamentos e 120 consultas por minuto (configuráveis). A vitrine é lida
-pelo servidor do Next (renderizada no servidor para SEO e link compartilhado), por isso fica fora do limite. Na
-produção (etapa 9) entram `ForwardedHeaders` (IP real atrás do proxy) e captcha, além do e-mail com o link.
+pelo servidor do Next (renderizada no servidor para SEO e link compartilhado), por isso fica fora do limite. Atrás
+do proxy, a API lê o IP real só do Caddy (decisão 18). Captcha e e-mail de confirmação para o cliente ficam para
+quando o sistema for publicado.
 
 ---
 
@@ -330,7 +331,7 @@ com a agenda) que não compensa agora.
 
 **Convite por link, sem o dono saber a senha.** O dono informa nome, e-mail e papel; o usuário é criado sem senha e
 a API devolve um link (`/convite#email=...&token=...`) para o dono mandar por WhatsApp. O mesmo link vai por e-mail
-(hoje só no log; envio de verdade na etapa 9). O token é do Identity, com provedor próprio para valer 3 dias (o de
+(SMTP quando configurado; ver decisão 18). O token é do Identity, com provedor próprio para valer 3 dias (o de
 redefinir senha vale 2 horas) e uma vez só: criar a senha troca o security stamp. "Novo link" troca o stamp antes de
 gerar outro, invalidando o anterior. Como o código vai depois do `#`, não aparece em log de servidor nenhum.
 
@@ -342,3 +343,41 @@ acerta a senha: com a senha errada a mensagem é a de sempre, e não dá para de
 
 **Trocar a própria senha** confere a atual e encerra as outras sessões do usuário; a do navegador em uso continua (o
 endpoint mora em `/api/auth`, onde o cookie de renovação chega e diz qual sessão manter).
+
+## 18. Rodar como em produção, só nesta máquina
+
+**Um comando, os mesmos binários de produção.** `docker compose up -d --build` sobe SQL Server, API
+(`ASPNETCORE_ENVIRONMENT=Production`), site (Next compilado, modo standalone), Caddy e Mailpit. Serve para testar o
+sistema inteiro como ele rodaria de verdade, sem `dotnet run` nem `next dev`. Publicar na internet (servidor,
+domínio, HTTPS, Azure SQL, provedor de e-mail) ficou fora de escopo por decisão: as portas só abrem em `127.0.0.1`.
+O Compose tem nome próprio (`agendaflow-local`) e volume próprio, para não tocar no banco de desenvolvimento.
+
+**Caddy na frente, e não o Next repassando /api.** O repasse do Next não informa o IP do visitante, e repassa o
+`X-Forwarded-For` que o próprio visitante inventar. Os limites por IP (login, página pública) precisam do IP real.
+O Caddy manda `/api` direto para a API, descarta o cabeçalho recebido e grava o IP de quem conectou. A API só lê
+esse cabeçalho de quem está em `Proxy:RedesConfiaveis` (o IP fixo do Caddy na rede do Compose); sem essa
+configuração (desenvolvimento, testes), ignora o cabeçalho. Conferido à mão: forjar o cabeçalho não escapa do limite,
+e outro IP real não é bloqueado junto.
+
+**Chaves do Data Protection no banco.** Os tokens dos links de convite e de redefinir senha são protegidos por essas
+chaves. Guardadas dentro do container, sumiriam a cada nova imagem e todo link enviado deixaria de valer. Com
+`PersistKeysToDbContext`, vivem na tabela `DataProtectionKeys`, junto com o resto dos dados. Ficam sem criptografia
+própria (o aviso aparece no log): aceitável para um ambiente local; publicado, o certo é protegê-las com um
+certificado ou um cofre de chaves.
+
+**E-mail por SMTP, Mailpit para ver.** Com `Email:Smtp:Host` configurado, a API envia por SMTP (MailKit); sem ele,
+continua escrevendo no log. Falha de envio vira log de erro e não derruba o pedido: o link do convite também aparece
+na tela. No Compose, o SMTP é o Mailpit, uma caixa de entrada local (http://localhost:8025) que recebe tudo e não
+entrega a ninguém.
+
+**Segredos no `.env`.** A senha do SQL Server e a chave do JWT vêm de um `.env` fora do Git; o `.env.exemplo`
+versionado diz o que preencher. O Compose recusa subir sem os dois.
+
+**Dados de exemplo só quando pedidos.** `docker compose run --rm api dados-de-exemplo` cria uma barbearia com dois
+profissionais, clientes e oito semanas de agenda, para ver o painel com números. Não roda pelas migrations nem ao
+iniciar (dado inventado não pode aparecer sozinho num banco de verdade), não mexe em mais nada e não faz nada se a
+empresa de exemplo já existir. A agenda é sorteada com semente fixa e respeita as mesmas regras do domínio
+(construtores e transições de estado), com um teste de integração entrando com os dois logins.
+
+**Ponta a ponta no CI.** O Playwright roda a cada push contra a API e o site de verdade, com o SQL Server num service
+container. No CI o site roda compilado (`npm start`), que não compila páginas na primeira visita como o `next dev`.

@@ -7,6 +7,7 @@ using AgendaFlow.Domain.Empresas;
 using AgendaFlow.Domain.Profissionais;
 using AgendaFlow.Domain.Servicos;
 using AgendaFlow.Infrastructure.Identidade;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +23,7 @@ namespace AgendaFlow.Infrastructure.Persistencia;
 /// (ex.: agendamento de uma empresa com profissional de outra).
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IEmpresaAtual empresaAtual)
-    : IdentityUserContext<Usuario, Guid>(options), IAppDbContext
+    : IdentityUserContext<Usuario, Guid>(options), IAppDbContext, IDataProtectionKeyContext
 {
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
@@ -33,6 +34,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, IEmpres
 
     /// <summary>Sessões (só a Infrastructure usa; fora do IAppDbContext).</summary>
     public DbSet<TokenRenovacao> TokensRenovacao => Set<TokenRenovacao>();
+
+    /// <summary>
+    /// Chaves do Data Protection (assinam os links de convite e de redefinir senha). No banco, e não no disco do
+    /// container: sobrevivem a reinícios e valem para mais de uma instância da API.
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     /// <summary>Lida a cada consulta (o filtro referencia esta propriedade, não um valor fixo).</summary>
     public Guid? EmpresaIdAtual => empresaAtual.EmpresaId;

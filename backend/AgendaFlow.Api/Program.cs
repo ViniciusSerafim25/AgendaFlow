@@ -4,10 +4,12 @@ using AgendaFlow.Api.Infra;
 using AgendaFlow.Application;
 using AgendaFlow.Application.Abstracoes;
 using AgendaFlow.Infrastructure;
+using AgendaFlow.Infrastructure.Exemplo;
 using AgendaFlow.Infrastructure.Identidade;
 using AgendaFlow.Infrastructure.Persistencia;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -47,6 +49,22 @@ builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
     .AddPolicy(Politicas.Dono, p => p.RequireRole(nameof(PapelUsuario.Dono)));
 
+// ---- IP real atrás de um proxy (Caddy no Docker Compose) ----
+// Só com Proxy:RedesConfiaveis configurado, e só de quem está nessas redes: senão qualquer um inventaria o próprio IP
+// no cabeçalho X-Forwarded-For e escaparia do limite por IP. Sem proxy (desenvolvimento), vale o IP da conexão.
+var redesConfiaveis = builder.Configuration.GetValue<string>("Proxy:RedesConfiaveis");
+if (!string.IsNullOrWhiteSpace(redesConfiaveis))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+        foreach (var rede in redesConfiaveis.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(rede));
+    });
+}
+
 // ---- Limites por IP: rotas de conta (força bruta, cadastro em massa) e página pública (robôs marcando) ----
 var authPorMinuto = builder.Configuration.GetValue("Limites:AuthPorMinuto", 10);
 var publicoAlteracoesPorMinuto = builder.Configuration.GetValue("Limites:PublicoAlteracoesPorMinuto", 10);
@@ -74,6 +92,18 @@ if (app.Configuration.GetValue<bool>("Banco:AplicarMigrationsAoIniciar"))
     using var escopo = app.Services.CreateScope();
     await escopo.ServiceProvider.GetRequiredService<InicializadorBanco>().AplicarMigrationsAsync();
 }
+
+// `dotnet AgendaFlow.Api.dll dados-de-exemplo`: atualiza o banco, cria a empresa de exemplo e sai (não sobe a API).
+if (args.Contains("dados-de-exemplo"))
+{
+    using var escopo = app.Services.CreateScope();
+    await escopo.ServiceProvider.GetRequiredService<InicializadorBanco>().AplicarMigrationsAsync();
+    await escopo.ServiceProvider.GetRequiredService<DadosDeExemplo>().CriarAsync();
+    return;
+}
+
+if (!string.IsNullOrWhiteSpace(redesConfiaveis))
+    app.UseForwardedHeaders(); // antes de tudo que usa o IP ou o esquema (limites, cookie Secure)
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();

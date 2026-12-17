@@ -1,0 +1,14 @@
+# Porta de entrada do AgendaFlow no Docker Compose (http://localhost:8080).
+# /api vai direto para a API; o resto, para o site. O Caddy ignora o X-Forwarded-For que o visitante mandar
+# e grava o IP real dele, que a API usa nos limites por IP (ela só confia neste container).
+:80 {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

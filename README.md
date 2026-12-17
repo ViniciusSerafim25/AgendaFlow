@@ -14,10 +14,10 @@ Cada empresa gerencia serviços, profissionais, horários e clientes num só lug
 |---|---|
 | Backend | C# / .NET 10, ASP.NET Core (Minimal APIs), Entity Framework Core, FluentValidation, OpenAPI/Swagger |
 | Autenticação | ASP.NET Core Identity + JWT |
-| Banco | SQL Server (Azure SQL em produção) |
+| Banco | SQL Server |
 | Frontend | Next.js, React, TypeScript, Tailwind CSS, React Hook Form, Zod |
 | Testes | xUnit v3, Testcontainers (SQL Server real), WebApplicationFactory |
-| Infra | Docker, GitHub Actions |
+| Infra | Docker Compose, Caddy, Mailpit, GitHub Actions, Playwright |
 
 ## Arquitetura
 
@@ -49,7 +49,36 @@ Destaques:
 
 Detalhes e alternativas descartadas em [`docs/architecture/decisoes.md`](docs/architecture/decisoes.md).
 
-## Rodar localmente
+## Rodar com Docker (tudo junto, como em produção)
+
+Requisito: Docker. Sobe banco, API, site, proxy e uma caixa de e-mail local, só nesta máquina.
+
+```bash
+cp .env.exemplo .env      # e troque a senha do banco e a chave do JWT
+docker compose up -d --build
+```
+
+- **Site: http://localhost:8080** (o Caddy manda `/api` para a API e o resto para o site)
+- **E-mails: http://localhost:8025** (Mailpit: convites e redefinições de senha chegam aqui, ninguém recebe de verdade)
+- Parar: `docker compose down` (os dados ficam no volume; `docker compose down -v` apaga tudo)
+
+### Dados de exemplo
+
+Opcional, para ver o painel com números. Cria a **Barbearia Exemplo** com serviços, dois profissionais, clientes e
+agenda de seis semanas atrás até duas à frente. Só roda quando pedido, e não faz nada se ela já existir.
+
+```bash
+docker compose run --rm api dados-de-exemplo
+```
+
+| Acesso | E-mail | Senha |
+|---|---|---|
+| Dono | `dono@exemplo.dev` | `exemplo123` |
+| Recepção | `recepcao@exemplo.dev` | `exemplo123` |
+
+Página pública: http://localhost:8080/empresa/barbearia-exemplo
+
+## Rodar localmente (desenvolvimento)
 
 Requisitos: .NET SDK 10 ou mais novo, Node.js 22 ou mais novo, Docker.
 
@@ -72,7 +101,7 @@ npm run dev
 - **Painel: http://localhost:3100** (porta 3100 para não colidir com outros projetos na 3000; `/api` é repassado para a API)
 - Swagger: http://localhost:5180/swagger (cadastre-se em `POST /api/auth/cadastro` e use o `tokenAcesso` no botão *Authorize*)
 - Health check: http://localhost:5180/api/health
-- E-mails (link de redefinição de senha) aparecem no log da API até a etapa 9.
+- E-mails (convite, redefinição de senha) aparecem no log da API; no Docker, no Mailpit.
 
 ### Testes
 
@@ -110,4 +139,4 @@ dotnet ef migrations add NomeDaMudanca --project backend/AgendaFlow.Infrastructu
 - [x] 6. Calendário: dia, semana e mês
 - [x] 7. Página pública de agendamento
 - [x] 8. Dashboard e configurações
-- [ ] 9. Produção: Docker, deploy, Azure SQL, e-mail, demonstração
+- [x] 9. Docker Compose local como em produção, e-mail (Mailpit), dados de exemplo, Playwright no CI

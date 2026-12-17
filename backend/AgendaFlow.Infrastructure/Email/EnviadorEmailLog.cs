@@ -4,8 +4,8 @@ using Microsoft.Extensions.Logging;
 namespace AgendaFlow.Infrastructure.Email;
 
 /// <summary>
-/// "Envia" escrevendo no log da API. Provisório até a etapa de produção, quando entra um provedor real
-/// (a troca é só no registro de dependências).
+/// "Envia" escrevendo no log da API: desenvolvimento e testes. Com Email:Smtp:Host configurado, entra o SMTP
+/// (<see cref="EnviadorEmailSmtp"/>); a troca é só no registro de dependências.
 /// </summary>
 internal sealed class EnviadorEmailLog(ILogger<EnviadorEmailLog> log) : IEnviadorEmail
 {

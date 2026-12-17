@@ -1,5 +1,6 @@
 # Backend: compila e roda os testes (unitários e de integração com SQL Server em container).
-# Frontend: lint, tipos, testes de unidade e build. (Os testes ponta a ponta com Playwright rodam localmente até a etapa 9.)
+# Frontend: lint, tipos, testes de unidade e build.
+# Ponta a ponta: Playwright no navegador contra a API e o site de verdade, com SQL Server num service container.
 name: CI
 
 on:
@@ -62,3 +63,71 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  e2e:
+    name: Ponta a ponta (Playwright)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    defaults:
+      run:
+        working-directory: frontend/agendaflow-web
+    env:
+      CI: true
+      NEXT_TELEMETRY_DISABLED: 1
+    services:
+      # Mesmo endereço e senha do banco de desenvolvimento (appsettings.Development.json): a API sobe sem configuração extra.
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2025-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "AgendaFlow#Dev2026"
+          MSSQL_PID: "Developer"
+        ports:
+          - 14333:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'AgendaFlow#Dev2026' -C -Q 'SELECT 1' -b -o /dev/null"
+          --health-interval 10s
+          --health-retries 12
+          --health-start-period 20s
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/agendaflow-web/package-lock.json
+
+      # Chave descartável, só para esta execução.
+      - name: Chave do JWT
+        run: echo "Jwt__Chave=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+
+      - name: Instalar
+        run: npm ci
+
+      - name: Navegador
+        run: npx playwright install --with-deps chromium
+
+      - name: Build do site
+        run: npm run build
+
+      - name: Compilar a API
+        run: dotnet build ../../backend/AgendaFlow.Api
+
+      # O Playwright sobe a API (dotnet run) e o site (npm start) sozinho.
+      - name: Testes ponta a ponta
+        run: npm run e2e
+
+      - name: Relatório em caso de falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/agendaflow-web/playwright-report/
+            frontend/agendaflow-web/test-results/
+          retention-days: 7
