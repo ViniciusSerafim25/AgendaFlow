@@ -106,7 +106,7 @@ dotnet ef migrations add NomeDaMudanca --project backend/AgendaFlow.Infrastructu
 - [x] 2. Autenticação e empresa: cadastro, login (JWT), recuperação de senha, isolamento por empresa
 - [x] 3. Cadastros: clientes, serviços, profissionais (API + validação)
 - [x] 4. Frontend do painel: layout, login, telas de cadastro
-- [ ] 5. Disponibilidade e agendamentos: grade, bloqueios, horários livres, conflito
+- [x] 5. Disponibilidade e agendamentos: grade, bloqueios, horários livres, conflito
 - [ ] 6. Calendário: dia, semana e mês
 - [ ] 7. Página pública de agendamento
 - [ ] 8. Dashboard e configurações

@@ -74,12 +74,17 @@ A dependência do núcleo do EF Core na Application é assumida conscientemente;
 depois gravar não basta: entre a checagem e a gravação, o outro pedido grava. O SQL Server não tem restrição de
 exclusão para intervalos (como o `EXCLUDE` do PostgreSQL).
 
-**Decisão (etapa 5).** Transação + `sp_getapplock` com a chave do profissional: pedidos para o *mesmo* profissional
+**Decisão (implementada na etapa 5).** Transação + `sp_getapplock` com a chave do profissional: pedidos para o *mesmo* profissional
 entram em fila; para profissionais diferentes, seguem em paralelo. Dentro da trava, a disponibilidade é conferida de
 novo e só então o agendamento é gravado. O índice filtrado `IX_Agendamentos_Ocupacao` (sem os cancelados) torna essa
 conferência barata.
 
 Edições simultâneas do *mesmo* agendamento usam concorrência otimista (`rowversion`): quem grava por último recebe 409.
+
+Pedidos para mais de um profissional (remarcar trocando de profissional) pegam as travas sempre em ordem de id, para
+duas remarcações cruzadas não se esperarem para sempre. Como a conexão usa `EnableRetryOnFailure`, a transação roda
+dentro da estratégia de execução do EF (`CreateExecutionStrategy`). O teste de integração dispara 10 pedidos
+simultâneos para o mesmo horário e exige exatamente 1 marcado e 9 respostas 409.
 
 ---
 
@@ -215,3 +220,34 @@ interface próprios (botão, campos, modal com `<dialog>`, avisos), sem bibliote
 **Testes.** Vitest + Testing Library para a lógica (cliente HTTP, máscaras, grade) e o editor da grade;
 Playwright ponta a ponta contra API e banco de verdade. No CI, por enquanto, lint, tipos, Vitest e build; o
 Playwright entra no CI junto com o Docker (etapa 9).
+
+---
+
+## 14. Agenda: horário local na API, regra de disponibilidade num lugar só
+
+**Horário local na API.** Pedidos e respostas da agenda falam no fuso da empresa, sem deslocamento
+(`"2026-12-21T14:30"`); o banco guarda UTC (decisão 5). A tela não precisa saber o fuso nem fazer contas, e um
+horário com `Z` ou `-03:00` é recusado (400) para não haver dúvida sobre o que foi pedido. A resposta traz também
+`inicioUtc`. Na troca de horário de verão, um horário que não existe é recusado e um horário que acontece duas vezes
+fica com a primeira ocorrência.
+
+**Uma calculadora pura no Domain.** `CalculadoraDisponibilidade` responde as duas perguntas da agenda: "quais
+horários estão livres?" (lista de 15 em 15 min) e "este horário serve?" (ao marcar e remarcar). As duas usam a mesma
+conferência, então a lista nunca oferece um horário que a marcação recusaria. Ela não acessa o banco: recebe a grade,
+os bloqueios e os horários ocupados, o que permite testar fuso, horário de verão e intervalos em testes de unidade.
+As regras que mudam entre o painel e a futura página pública (antecedência, janela, tolerância para o passado,
+exigir a grade) chegam como `RegrasDeMarcacao`.
+
+**O que cabe onde.** A duração do serviço precisa caber numa faixa da grade; o intervalo depois do atendimento
+(limpeza, preparo) pode passar do fim do expediente, mas não pode encostar em outro agendamento ou bloqueio.
+
+**Regras do painel.** Quem marca pelo painel é a equipe: o agendamento já nasce confirmado, não há antecedência
+mínima nem janela máxima, e dá para lançar algo que começou há até 30 minutos. O "encaixe" permite marcar fora da
+grade, nunca por cima de outro agendamento ou de um bloqueio.
+
+**Bloqueios.** Podem ser criados por cima de agendamentos existentes (folga de última hora, por exemplo). Nada é
+cancelado sozinho: a resposta lista os agendamentos afetados para a recepção avisar os clientes.
+
+**409 ou 422.** Horário ocupado ou bloqueado é conflito (409): outra pessoa chegou antes, e escolher outro horário
+resolve. Fora do expediente, no passado, serviço inativo ou que o profissional não faz é regra de negócio (422).
+Versão desatualizada (`versao`, a `rowversion`) também é 409.

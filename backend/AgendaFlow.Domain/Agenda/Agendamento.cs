@@ -65,6 +65,22 @@ public sealed class Agendamento : IPertenceAEmpresa
         CriadoEm = agora;
     }
 
+    /// <summary>
+    /// Muda o horário e/ou o profissional, mantendo a duração e o intervalo copiados na marcação.
+    /// A conferência de disponibilidade fica com quem chama (precisa do banco e da trava).
+    /// </summary>
+    public void Remarcar(Guid profissionalId, DateTimeOffset inicio)
+    {
+        if (Status is not (StatusAgendamento.Pendente or StatusAgendamento.Confirmado))
+            throw new RegraDeNegocioException("Só agendamentos pendentes ou confirmados podem ser remarcados.");
+        var duracao = Fim - Inicio;
+        var ocupacao = OcupadoAte - Inicio;
+        ProfissionalId = profissionalId;
+        Inicio = inicio.ToUniversalTime();
+        Fim = Inicio + duracao;
+        OcupadoAte = Inicio + ocupacao;
+    }
+
     /// <summary>Período que ocupa na agenda do profissional (inclui o intervalo após o serviço).</summary>
     public Intervalo Ocupacao => new(Inicio, OcupadoAte);
 

@@ -22,6 +22,7 @@ public static class DependencyInjection
             // Azure SQL tem falhas transitórias (failover, limites): repete a operação automaticamente.
             sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null)));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<ITravaDeAgenda, Agenda.TravaDeAgenda>();
         services.AddScoped<InicializadorBanco>();
         services.AddSingleton(TimeProvider.System);
 

@@ -89,6 +89,7 @@ api.MapAuth();
 api.MapClientes();
 api.MapServicos();
 api.MapProfissionais();
+api.MapAgenda();
 
 app.Run();
 
