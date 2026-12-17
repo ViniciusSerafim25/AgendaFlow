@@ -1,5 +1,6 @@
 using AgendaFlow.Application.Abstracoes;
 using AgendaFlow.Application.Autenticacao;
+using AgendaFlow.Application.Equipe;
 using AgendaFlow.Infrastructure.Email;
 using AgendaFlow.Infrastructure.Identidade;
 using AgendaFlow.Infrastructure.Persistencia;
@@ -51,7 +52,8 @@ public static class DependencyInjection
                 o.User.RequireUniqueEmail = true;
             })
             .AddEntityFrameworkStores<AppDbContext>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<ProvedorConvite>(Convites.Provedor);
 
         // Os tokens de redefinição de senha são protegidos pelo Data Protection; valem 2 horas e uma vez só
         // (usar troca o security stamp, invalidando o token).
@@ -61,5 +63,6 @@ public static class DependencyInjection
         services.AddOptions<OpcoesJwt>().BindConfiguration(OpcoesJwt.Secao).ValidateDataAnnotations().ValidateOnStart();
         services.AddScoped<GeradorTokens>();
         services.AddScoped<IServicoAutenticacao, ServicoAutenticacao>();
+        services.AddScoped<IServicoEquipe, ServicoEquipe>();
     }
 }

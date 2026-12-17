@@ -12,6 +12,7 @@ import { Confirmacao } from "@/components/ui/confirmacao";
 import { CabecalhoPagina, Carregando, Cartao, ErroAoCarregar, Vazio } from "@/components/ui/estados";
 import { Modal } from "@/components/ui/modal";
 import { FormularioCliente } from "./formulario-cliente";
+import { HistoricoCliente } from "./historico-cliente";
 
 const POR_PAGINA = 20;
 
@@ -23,6 +24,7 @@ export function TelaClientes() {
   const [pagina, setPagina] = useState(1);
   const [edicao, setEdicao] = useState<Edicao>(null);
   const [excluindo, setExcluindo] = useState<Cliente | null>(null);
+  const [historico, setHistorico] = useState<Cliente | null>(null);
   const avisar = useAvisos();
   const consultas = useQueryClient();
   const excluir = useExcluirCliente();
@@ -102,6 +104,9 @@ export function TelaClientes() {
                     </p>
                   </div>
                   <div className="flex gap-1">
+                    <Botao variante="fantasma" tamanho="sm" onClick={() => setHistorico(c)} aria-label={`Histórico de ${c.nome}`}>
+                      Histórico
+                    </Botao>
                     <Botao variante="fantasma" tamanho="sm" onClick={() => setEdicao({ modo: "editar", cliente: c })} aria-label={`Editar ${c.nome}`}>
                       Editar
                     </Botao>
@@ -141,6 +146,10 @@ export function TelaClientes() {
             }}
           />
         )}
+      </Modal>
+
+      <Modal aberto={historico !== null} aoFechar={() => setHistorico(null)} titulo={`Histórico de ${historico?.nome ?? ""}`} largura="max-w-2xl">
+        {historico && <HistoricoCliente key={historico.id} cliente={historico} />}
       </Modal>
 
       <Confirmacao

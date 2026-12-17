@@ -5,6 +5,7 @@ test("dono configura a empresa do zero: serviço, profissional com grade, client
   test.setTimeout(90_000); // fluxo longo; em modo dev cada tela compila na primeira visita
   const { email, empresa } = await cadastrar(page);
   await expect(page.getByText(empresa).first()).toBeVisible();
+  await expect(page.getByText("Alguns passos para deixar sua agenda pronta")).toBeVisible();
 
   // Serviço
   await page.getByRole("link", { name: "Serviços" }).first().click();
@@ -26,7 +27,8 @@ test("dono configura a empresa do zero: serviço, profissional com grade, client
   await page.getByRole("button", { name: "Novo profissional" }).click();
   await page.getByRole("dialog").getByLabel("Nome", { exact: true }).fill("João Barbeiro");
   await page.getByRole("button", { name: "Cadastrar e configurar" }).click();
-  await expect(page.getByRole("heading", { name: /João Barbeiro/ })).toBeVisible();
+  // Primeira visita a uma rota dinâmica: em modo dev ela compila agora, e com os outros testes em paralelo demora.
+  await expect(page.getByRole("heading", { name: /João Barbeiro/ })).toBeVisible({ timeout: 20_000 });
 
   await page.getByRole("checkbox", { name: /Corte masculino/ }).check();
   await page.getByRole("button", { name: "Salvar serviços" }).click();
@@ -69,9 +71,11 @@ test("dono configura a empresa do zero: serviço, profissional com grade, client
   await page.getByRole("searchbox", { name: "Buscar clientes" }).fill("9876");
   await expect(page.getByRole("list", { name: "Clientes" }).getByRole("listitem")).toHaveCount(1);
 
-  // Primeiros passos refletem o que foi feito
+  // Com serviço, profissional e grade prontos, os primeiros passos somem e o Início mostra o dia e o mês
   await page.getByRole("link", { name: "Início" }).first().click();
-  await expect(page.getByText("Cadastre seus serviços (feito)")).toBeAttached();
+  await expect(page.getByRole("heading", { name: "Hoje" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Números do mês" })).toBeVisible();
+  await expect(page.getByText("Alguns passos para deixar sua agenda pronta")).toHaveCount(0);
 
   // Sai e entra de novo
   await page.getByRole("button", { name: "Sair" }).first().click();

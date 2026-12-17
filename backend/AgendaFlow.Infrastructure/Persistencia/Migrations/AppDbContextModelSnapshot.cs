@@ -232,6 +232,12 @@ namespace AgendaFlow.Infrastructure.Persistencia.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
 
+                    b.Property<byte[]>("Versao")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Slug")
@@ -413,6 +419,9 @@ namespace AgendaFlow.Infrastructure.Persistencia.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("DesativadoEm")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Email")

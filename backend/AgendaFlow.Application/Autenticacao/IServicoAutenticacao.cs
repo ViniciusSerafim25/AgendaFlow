@@ -24,4 +24,13 @@ public interface IServicoAutenticacao
 
     /// <summary>Troca a senha pelo link do e-mail e encerra todas as sessões do usuário.</summary>
     Task RedefinirSenhaAsync(RedefinirSenhaRequest pedido, CancellationToken ct = default);
+
+    /// <summary>Convidado cria a senha pelo link (uso único, vale alguns dias) e a sessão já abre.</summary>
+    Task<SessaoAberta> AceitarConviteAsync(AceitarConviteRequest pedido, CancellationToken ct = default);
+
+    /// <summary>
+    /// Troca a senha do usuário logado conferindo a atual. Encerra as outras sessões; a do
+    /// <paramref name="tokenRenovacaoAtual"/> (este navegador) continua.
+    /// </summary>
+    Task TrocarSenhaAsync(Guid usuarioId, TrocarSenhaRequest pedido, string? tokenRenovacaoAtual, CancellationToken ct = default);
 }

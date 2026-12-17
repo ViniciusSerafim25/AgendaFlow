@@ -27,6 +27,8 @@ public sealed class ServicoAutenticacao(
     private const string CredenciaisInvalidas = "E-mail ou senha incorretos.";
     private const string SessaoInvalida = "Sua sessão expirou. Entre novamente.";
     private const string LinkInvalido = "Este link de redefinição não vale mais. Peça um novo.";
+    private const string ConviteInvalido = "Este convite não vale mais. Peça um link novo a quem convidou você.";
+    private const string AcessoDesativado = "Este acesso foi desativado. Fale com o dono da empresa.";
 
     // ---------------- Cadastro ----------------
 
@@ -103,6 +105,10 @@ public sealed class ServicoAutenticacao(
             throw new NaoAutorizadoException(CredenciaisInvalidas);
         }
 
+        // Conferido depois da senha: quem não sabe a senha não descobre que a conta existe.
+        if (!usuario.Ativo)
+            throw new NaoAutorizadoException(AcessoDesativado);
+
         await usuarios.ResetAccessFailedCountAsync(usuario);
         var empresa = await EmpresaDoAsync(usuario, ct);
         return await AbrirSessaoAsync(usuario, empresa, familia: Guid.NewGuid(), ct);
@@ -133,7 +139,7 @@ public sealed class ServicoAutenticacao(
         }
 
         var usuario = await usuarios.FindByIdAsync(token.UsuarioId.ToString());
-        if (usuario is null || await usuarios.IsLockedOutAsync(usuario))
+        if (usuario is null || !usuario.Ativo || await usuarios.IsLockedOutAsync(usuario))
         {
             await RevogarFamiliaAsync(token.Familia, ct);
             throw new NaoAutorizadoException(SessaoInvalida);
@@ -156,6 +162,8 @@ public sealed class ServicoAutenticacao(
     {
         var usuario = await usuarios.FindByIdAsync(usuarioId.ToString())
             ?? throw new NaoAutorizadoException(SessaoInvalida);
+        if (!usuario.Ativo)
+            throw new NaoAutorizadoException(AcessoDesativado);
         return ParaResposta(usuario, await EmpresaDoAsync(usuario, ct));
     }
 
@@ -168,6 +176,11 @@ public sealed class ServicoAutenticacao(
         {
             log.LogInformation("Redefinição de senha pedida para um e-mail sem conta.");
             return; // a resposta é a mesma: não revela quem tem conta
+        }
+        if (!usuario.Ativo)
+        {
+            log.LogInformation("Redefinição de senha pedida para um acesso desativado (usuário {UsuarioId}).", usuario.Id);
+            return;
         }
 
         var token = await usuarios.GeneratePasswordResetTokenAsync(usuario);
@@ -187,6 +200,8 @@ public sealed class ServicoAutenticacao(
     {
         var usuario = await usuarios.FindByEmailAsync(pedido.Email.Trim())
             ?? throw LinkInvalidoErro();
+        if (!usuario.Ativo)
+            throw LinkInvalidoErro();
 
         string token;
         try
@@ -212,6 +227,71 @@ public sealed class ServicoAutenticacao(
         await usuarios.ResetAccessFailedCountAsync(usuario);
         await db.TokensRenovacao
             .Where(t => t.UsuarioId == usuario.Id && t.RevogadoEm == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevogadoEm, relogio.GetUtcNow()), ct);
+    }
+
+    // ---------------- Convite e troca de senha ----------------
+
+    public async Task<SessaoAberta> AceitarConviteAsync(AceitarConviteRequest pedido, CancellationToken ct = default)
+    {
+        var usuario = await usuarios.FindByEmailAsync(pedido.Email.Trim());
+        if (usuario is null || !usuario.Ativo || !usuario.ConvitePendente)
+            throw ConviteInvalidoErro();
+
+        string token;
+        try
+        {
+            token = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(pedido.Token));
+        }
+        catch (FormatException)
+        {
+            throw ConviteInvalidoErro();
+        }
+        if (!await usuarios.VerifyUserTokenAsync(usuario, Convites.Provedor, Convites.Proposito, token))
+            throw ConviteInvalidoErro();
+
+        // Criar a senha troca o security stamp: o mesmo link não serve de novo. Dois pedidos ao mesmo tempo: o
+        // segundo encontra a senha já criada (ou a versão do registro mudou) e recebe "convite não vale mais".
+        var resultado = await usuarios.AddPasswordAsync(usuario, pedido.Senha);
+        if (!resultado.Succeeded)
+        {
+            if (resultado.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.UserAlreadyHasPassword)
+                    or nameof(IdentityErrorDescriber.ConcurrencyFailure)))
+                throw ConviteInvalidoErro();
+            throw ErrosDoIdentity(resultado);
+        }
+        usuario.EmailConfirmed = true; // o link chegou pelo e-mail (ou por quem conhece a pessoa)
+        await usuarios.UpdateAsync(usuario);
+
+        var empresa = await EmpresaDoAsync(usuario, ct);
+        return await AbrirSessaoAsync(usuario, empresa, familia: Guid.NewGuid(), ct);
+    }
+
+    public async Task TrocarSenhaAsync(Guid usuarioId, TrocarSenhaRequest pedido, string? tokenRenovacaoAtual, CancellationToken ct = default)
+    {
+        var usuario = await usuarios.FindByIdAsync(usuarioId.ToString());
+        if (usuario is null || !usuario.Ativo)
+            throw new NaoAutorizadoException(SessaoInvalida);
+
+        var resultado = await usuarios.ChangePasswordAsync(usuario, pedido.SenhaAtual, pedido.NovaSenha);
+        if (!resultado.Succeeded)
+        {
+            if (resultado.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.PasswordMismatch)))
+                throw new ValidacaoException(new Dictionary<string, string[]> { ["senhaAtual"] = ["Senha atual incorreta."] });
+            throw ErrosDoIdentity(resultado);
+        }
+
+        // As outras sessões (outro computador, talvez de quem sabia a senha antiga) caem; este navegador continua.
+        Guid? familiaAtual = null;
+        if (!string.IsNullOrEmpty(tokenRenovacaoAtual))
+        {
+            var hash = GeradorTokens.HashDe(tokenRenovacaoAtual);
+            familiaAtual = await db.TokensRenovacao
+                .Where(t => t.Hash == hash && t.UsuarioId == usuario.Id)
+                .Select(t => (Guid?)t.Familia).FirstOrDefaultAsync(ct);
+        }
+        await db.TokensRenovacao
+            .Where(t => t.UsuarioId == usuario.Id && t.RevogadoEm == null && t.Familia != familiaAtual)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevogadoEm, relogio.GetUtcNow()), ct);
     }
 
@@ -278,6 +358,9 @@ public sealed class ServicoAutenticacao(
                     ? s
                     : r.Errors.Select(e => e.Description).ToArray(),
             });
+
+    private static Exception ConviteInvalidoErro() => new ValidacaoException(
+        new Dictionary<string, string[]> { ["token"] = [ConviteInvalido] });
 
     private static Exception LinkInvalidoErro() => new ValidacaoException(
         new Dictionary<string, string[]> { ["token"] = [LinkInvalido] });

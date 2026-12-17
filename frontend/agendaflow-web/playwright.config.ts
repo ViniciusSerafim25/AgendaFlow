@@ -23,8 +23,8 @@ export default defineConfig({
   webServer: [
     {
       command: "dotnet run --project ../../backend/AgendaFlow.Api --launch-profile http",
-      // Vários cadastros/logins seguidos do mesmo IP: o limite de produção (10/min) derrubaria os testes.
-      env: { Limites__AuthPorMinuto: "1000" },
+      // Vários cadastros, logins e marcações seguidos do mesmo IP: o limite de produção (10/min) derrubaria os testes.
+      env: { Limites__AuthPorMinuto: "1000", Limites__PublicoAlteracoesPorMinuto: "1000" },
       url: "http://127.0.0.1:5180/api/health",
       reuseExistingServer: true,
       timeout: 180_000,

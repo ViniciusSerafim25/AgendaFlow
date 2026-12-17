@@ -47,7 +47,7 @@ public sealed class BancoDeTeste : IAsyncLifetime
 
     /// <summary>
     /// Cria um usuário da recepção na empresa do dono e devolve a sessão dele já logada.
-    /// (O cadastro de equipe pela API chega na etapa 8; aqui vai direto pelo Identity.)
+    /// (Direto pelo Identity, sem o convite da API: mais rápido para os testes que só precisam de alguém da recepção.)
     /// </summary>
     public async Task<Sessao> RecepcaoDeAsync(Sessao dono)
     {

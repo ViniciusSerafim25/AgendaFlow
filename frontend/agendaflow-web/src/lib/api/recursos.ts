@@ -6,7 +6,8 @@ import { api } from "./cliente";
 import type {
   Cliente, ClienteRequest, FaixaHorario, Pagina, ProfissionalDetalhe, ProfissionalRequest,
   Servico, ServicoRequest, Agendamento, Bloqueio, BloqueioCriado, BloqueioRequest, Disponibilidade, MarcarRequest,
-  RemarcarRequest,
+  RemarcarRequest, Pendentes, ResumoDoMes, HistoricoDoCliente, Configuracoes, ConfiguracoesRequest, MembroDaEquipe,
+  ConviteCriado, Papel,
 } from "./tipos";
 
 export const chaves = {
@@ -15,6 +16,8 @@ export const chaves = {
   profissionais: ["profissionais"] as const,
   /** Agendamentos, bloqueios e disponibilidade: qualquer alteração na agenda recarrega os três. */
   agenda: ["agenda"] as const,
+  configuracoes: ["configuracoes"] as const,
+  equipe: ["equipe"] as const,
 };
 
 // ---------------- Clientes ----------------
@@ -193,3 +196,83 @@ export const useCriarBloqueio = () =>
 
 export const useExcluirBloqueio = () =>
   useAlterarAgenda((id: string) => api<void>(`/api/bloqueios/${id}`, { method: "DELETE" }));
+
+// ---------------- Início (dashboard) ----------------
+
+/** Pedidos esperando confirmação. Faz parte da agenda: confirmar um recarrega também esta lista. */
+export function usePendentes() {
+  return useQuery({
+    queryKey: [...chaves.agenda, "pendentes"],
+    queryFn: ({ signal }) => api<Pendentes>("/api/agendamentos/pendentes?limite=10", { sinal: signal }),
+    refetchInterval: ATUALIZAR_AGENDA_MS,
+  });
+}
+
+/** Números do mês ("aaaa-mm"). Só o dono: a API recusa a recepção. */
+export function useResumoDoMes(mes: string, habilitado = true) {
+  return useQuery({
+    queryKey: [...chaves.agenda, "resumo", mes],
+    queryFn: ({ signal }) => api<ResumoDoMes>(`/api/dashboard/mes?mes=${mes}`, { sinal: signal }),
+    placeholderData: keepPreviousData,
+    enabled: habilitado,
+  });
+}
+
+export function useHistoricoDoCliente(id: string | null, pagina: number) {
+  return useQuery({
+    queryKey: [...chaves.agenda, "historico", id, pagina],
+    queryFn: ({ signal }) =>
+      api<HistoricoDoCliente>(`/api/clientes/${id}/agendamentos?pagina=${pagina}&tamanho=10`, { sinal: signal }),
+    enabled: !!id,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// ---------------- Configurações e equipe (só o dono) ----------------
+
+export function useConfiguracoes() {
+  return useQuery({
+    queryKey: chaves.configuracoes,
+    queryFn: ({ signal }) => api<Configuracoes>("/api/empresa", { sinal: signal }),
+  });
+}
+
+export function useSalvarConfiguracoes() {
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: (dados: ConfiguracoesRequest) => api<Configuracoes>("/api/empresa", { method: "PUT", corpo: dados }),
+    onSuccess: (salvas) => consultas.setQueryData(chaves.configuracoes, salvas),
+  });
+}
+
+export function useEquipe() {
+  return useQuery({
+    queryKey: chaves.equipe,
+    queryFn: ({ signal }) => api<MembroDaEquipe[]>("/api/equipe", { sinal: signal }),
+  });
+}
+
+function useAlterarEquipe<V, R>(executar: (v: V) => Promise<R>) {
+  const consultas = useQueryClient();
+  return useMutation({
+    mutationFn: executar,
+    onSettled: () => consultas.invalidateQueries({ queryKey: chaves.equipe }),
+  });
+}
+
+export const useConvidar = () =>
+  useAlterarEquipe((dados: { nome: string; email: string; papel: Papel }) =>
+    api<ConviteCriado>("/api/equipe", { method: "POST", corpo: dados }));
+
+export const useNovoConvite = () =>
+  useAlterarEquipe((id: string) => api<ConviteCriado>(`/api/equipe/${id}/convite`, { method: "POST" }));
+
+export const useAtivarMembro = () =>
+  useAlterarEquipe(({ id, ativo }: { id: string; ativo: boolean }) =>
+    api<MembroDaEquipe>(`/api/equipe/${id}/${ativo ? "reativar" : "desativar"}`, { method: "POST" }));
+
+export const useTrocarSenha = () =>
+  useMutation({
+    mutationFn: (dados: { senhaAtual: string; novaSenha: string }) =>
+      api<void>("/api/auth/senha", { method: "POST", corpo: dados }),
+  });

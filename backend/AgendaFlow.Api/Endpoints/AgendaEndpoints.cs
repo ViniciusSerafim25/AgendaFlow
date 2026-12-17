@@ -21,6 +21,8 @@ public static class AgendaEndpoints
         g.MapGet("/", (DateOnly de, DateOnly ate, Guid? profissionalId, ServicoAgenda s, CancellationToken ct) =>
                 s.ListarAsync(de, ate, profissionalId, ct))
             .WithSummary("Agendamentos do período (até 62 dias), com nomes de cliente, profissional e serviço. Inclui cancelados.");
+        g.MapGet("/pendentes", (int? limite, ServicoAgenda s, CancellationToken ct) => s.PendentesAsync(limite ?? 10, ct))
+            .WithSummary("Pedidos esperando confirmação, do mais antigo para o mais novo (até 50), e quantos são no total.");
         g.MapGet("/{id:guid}", (Guid id, ServicoAgenda s, CancellationToken ct) => s.ObterAsync(id, ct))
             .WithName("ObterAgendamento");
         g.MapPost("/", async (MarcarRequest pedido, ServicoAgenda s, CancellationToken ct) =>

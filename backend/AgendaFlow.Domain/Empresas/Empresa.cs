@@ -9,6 +9,11 @@ public sealed class Empresa
 {
     public const int NomeMaximo = 120;
     public const string FusoPadrao = "America/Sao_Paulo";
+    public const int TelefoneMaximo = 20;
+    public const int EmailMaximo = 256;
+    public const int EnderecoMaximo = 300;
+    public const int AntecedenciaMaximaMinutos = 60 * 24 * 7;
+    public const int JanelaMaximaPermitidaDias = 365;
 
     public Guid Id { get; private set; }
     public string Nome { get; private set; } = "";
@@ -16,9 +21,10 @@ public sealed class Empresa
     public string Slug { get; private set; } = "";
     /// <summary>Fuso IANA. Horários de trabalho são no horário local da empresa; o banco guarda UTC.</summary>
     public string FusoHorario { get; private set; } = FusoPadrao;
-    public string? Telefone { get; set; }
-    public string? Email { get; set; }
-    public string? Endereco { get; set; }
+    // Contato mostrado na página pública.
+    public string? Telefone { get; private set; }
+    public string? Email { get; private set; }
+    public string? Endereco { get; private set; }
 
     // ---- Preferências do agendamento público ----
     /// <summary>Pedido feito pela página pública já entra confirmado (senão fica pendente).</summary>
@@ -29,6 +35,8 @@ public sealed class Empresa
     public int JanelaMaximaDias { get; private set; } = 30;
 
     public DateTimeOffset CriadaEm { get; private set; }
+    /// <summary>Concorrência otimista (rowversion): duas abas salvando as configurações não se sobrescrevem.</summary>
+    public byte[] Versao { get; private set; } = [];
 
     private Empresa() { } // EF Core
 
@@ -61,13 +69,30 @@ public sealed class Empresa
         FusoHorario = fusoIana;
     }
 
+    /// <summary>Contato da página pública. Vazio vira "não informado".</summary>
+    public void DefinirContato(string? telefone, string? email, string? endereco)
+    {
+        telefone = Vazio(telefone);
+        if (telefone is not null && !Comum.Telefone.EhValido(telefone))
+            throw new RegraDeNegocioException("Telefone inválido: use DDD + número.");
+        email = Vazio(email);
+        endereco = Vazio(endereco);
+        if (telefone?.Length > TelefoneMaximo || email?.Length > EmailMaximo || endereco?.Length > EnderecoMaximo)
+            throw new RegraDeNegocioException("Contato longo demais.");
+        Telefone = telefone;
+        Email = email;
+        Endereco = endereco;
+    }
+
     public void DefinirJanelaPublica(int antecedenciaMinimaMinutos, int janelaMaximaDias)
     {
-        if (antecedenciaMinimaMinutos is < 0 or > 60 * 24 * 7)
+        if (antecedenciaMinimaMinutos is < 0 or > AntecedenciaMaximaMinutos)
             throw new RegraDeNegocioException("A antecedência mínima vai de 0 a 7 dias.");
-        if (janelaMaximaDias is < 1 or > 365)
+        if (janelaMaximaDias is < 1 or > JanelaMaximaPermitidaDias)
             throw new RegraDeNegocioException("A janela de agendamento vai de 1 a 365 dias.");
         AntecedenciaMinimaMinutos = antecedenciaMinimaMinutos;
         JanelaMaximaDias = janelaMaximaDias;
     }
+
+    private static string? Vazio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 }

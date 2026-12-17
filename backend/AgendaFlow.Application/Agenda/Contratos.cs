@@ -32,3 +32,6 @@ public sealed record BloqueioResponse(Guid Id, Guid? ProfissionalId, string? Pro
 
 /// <summary>Bloqueio criado e os agendamentos que ficaram por cima dele (para avisar os clientes).</summary>
 public sealed record BloqueioCriado(BloqueioResponse Bloqueio, IReadOnlyList<AgendamentoResponse> AgendamentosAfetados);
+
+/// <summary>Quantos pedidos esperam confirmação e os primeiros deles.</summary>
+public sealed record PendentesResponse(int Total, IReadOnlyList<AgendamentoResponse> Itens);

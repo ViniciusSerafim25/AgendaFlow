@@ -15,6 +15,12 @@ const itens = [
   { href: "/painel/profissionais", rotulo: "Profissionais", icone: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" },
 ];
 
+/** Só o dono vê (a API também recusa a recepção: esconder aqui é só para não oferecer o que não funciona). */
+const itensDoDono = [
+  { href: "/painel/equipe", rotulo: "Equipe", icone: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 0 2 2 4-4" },
+  { href: "/painel/configuracoes", rotulo: "Configurações", icone: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" },
+];
+
 function Icone({ d }: { d: string }) {
   return (
     <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -36,9 +42,11 @@ function NavegacaoComCaminho({ aoNavegar }: { aoNavegar?: () => void }) {
 }
 
 function ListaNavegacao({ caminho, aoNavegar }: { caminho: string | null; aoNavegar?: () => void }) {
+  const { estado } = useSessao();
+  const dono = estado.status === "ativa" && estado.usuario.papel === "Dono";
   return (
     <nav aria-label="Principal" className="space-y-1">
-      {itens.map((item) => {
+      {(dono ? [...itens, ...itensDoDono] : itens).map((item) => {
         const atual = item.href === "/painel" ? caminho === "/painel" : !!caminho?.startsWith(item.href);
         return (
           <Link
@@ -59,17 +67,17 @@ function ListaNavegacao({ caminho, aoNavegar }: { caminho: string | null; aoNave
   );
 }
 
-function Usuario() {
+function Usuario({ aoNavegar }: { aoNavegar?: () => void }) {
   return (
     <Suspense fallback={<div className="h-20 border-t border-stone-200" />}>
       <SoNoNavegador>
-        <DadosUsuario />
+        <DadosUsuario aoNavegar={aoNavegar} />
       </SoNoNavegador>
     </Suspense>
   );
 }
 
-function DadosUsuario() {
+function DadosUsuario({ aoNavegar }: { aoNavegar?: () => void }) {
   const { estado, sair } = useSessao();
   const [saindo, setSaindo] = useState(false);
   if (estado.status !== "ativa") return <div className="h-20 border-t border-stone-200" />;
@@ -80,17 +88,22 @@ function DadosUsuario() {
       <p className="truncate text-sm text-stone-600">
         {usuario.nome} · {usuario.papel === "Dono" ? "Dono" : "Recepção"}
       </p>
-      <button
-        type="button"
-        disabled={saindo}
-        onClick={() => {
-          setSaindo(true);
-          void sair();
-        }}
-        className="mt-3 text-sm font-medium text-stone-600 hover:text-stone-900 disabled:opacity-60"
-      >
-        {saindo ? "Saindo…" : "Sair"}
-      </button>
+      <div className="mt-3 flex items-center gap-4">
+        <Link href="/painel/conta" onNavigate={aoNavegar} className="text-sm font-medium text-stone-600 hover:text-stone-900">
+          Minha conta
+        </Link>
+        <button
+          type="button"
+          disabled={saindo}
+          onClick={() => {
+            setSaindo(true);
+            void sair();
+          }}
+          className="text-sm font-medium text-stone-600 hover:text-stone-900 disabled:opacity-60"
+        >
+          {saindo ? "Saindo…" : "Sair"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -137,7 +150,7 @@ export function Moldura({ children }: { children: ReactNode }) {
                 <Marca href="/painel" className="px-2" />
                 <Navegacao aoNavegar={() => setMenuAberto(false)} />
               </div>
-              <Usuario />
+              <Usuario aoNavegar={() => setMenuAberto(false)} />
             </div>
           </div>
         )}

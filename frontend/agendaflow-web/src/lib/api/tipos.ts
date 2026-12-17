@@ -204,3 +204,85 @@ export interface MarcacaoPublica {
   codigo: string;
   agendamento: AgendamentoPublico;
 }
+
+// ---------------- Etapa 8: dashboard, histórico, configurações e equipe ----------------
+
+export interface Pendentes {
+  total: number;
+  itens: Agendamento[];
+}
+
+/** Números de um mês. total = concluidos + faltas + cancelados + emAberto. */
+export interface NumerosDoPeriodo {
+  total: number;
+  concluidos: number;
+  faltas: number;
+  cancelados: number;
+  emAberto: number;
+  faturamentoRealizado: number;
+  faturamentoEmAberto: number;
+  daPaginaPublica: number;
+  doPainel: number;
+}
+
+export interface ResumoDoMes {
+  /** "aaaa-mm" */
+  mes: string;
+  atual: NumerosDoPeriodo;
+  anterior: NumerosDoPeriodo;
+  profissionais: { profissionalId: string; nome: string; atendimentos: number; faturamento: number }[];
+  servicos: { servicoId: string; nome: string; agendamentos: number }[];
+}
+
+export interface HistoricoDoCliente {
+  resumo: {
+    atendimentos: number;
+    faltas: number;
+    cancelados: number;
+    totalGasto: number;
+    ultimoAtendimento: string | null;
+    proximoAgendamento: string | null;
+  };
+  agendamentos: Pagina<{
+    id: string;
+    inicio: string;
+    servicoNome: string;
+    profissionalNome: string;
+    status: StatusAgendamento;
+    origem: "Painel" | "PaginaPublica";
+    preco: number;
+  }>;
+}
+
+export interface Configuracoes {
+  nome: string;
+  slug: string;
+  fusoHorario: string;
+  telefone: string | null;
+  email: string | null;
+  endereco: string | null;
+  confirmacaoAutomatica: boolean;
+  antecedenciaMinimaMinutos: number;
+  janelaMaximaDias: number;
+  versao: string;
+}
+
+export type ConfiguracoesRequest = Omit<Configuracoes, "slug" | "fusoHorario">;
+
+export type SituacaoUsuario = "Ativo" | "ConvitePendente" | "Desativado";
+
+export interface MembroDaEquipe {
+  id: string;
+  nome: string;
+  email: string;
+  papel: Papel;
+  situacao: SituacaoUsuario;
+  criadoEm: string;
+  ehVoce: boolean;
+}
+
+export interface ConviteCriado {
+  membro: MembroDaEquipe;
+  link: string;
+  expiraEm: string;
+}

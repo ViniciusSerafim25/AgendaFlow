@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useProfissionais, useServicos } from "@/lib/api/recursos";
 import { useUsuario } from "@/lib/api/sessao";
 import { Botao } from "@/components/ui/botao";
-import { CabecalhoPagina, Cartao } from "@/components/ui/estados";
+import { Cartao } from "@/components/ui/estados";
 
-/** Checklist até a agenda estar pronta para receber agendamentos. O dashboard de verdade chega na etapa 8. */
+/** Checklist até a agenda estar pronta para receber agendamentos. Some quando tudo estiver feito. */
 export function PrimeirosPassos() {
-  const usuario = useUsuario();
+  const idTitulo = useId();
   const servicos = useServicos();
   const profissionais = useProfissionais();
 
@@ -24,9 +24,11 @@ export function PrimeirosPassos() {
     { feito: ativos.some((p) => p.horarios.length > 0), titulo: "Defina a grade de horários", texto: "Os dias e horários de trabalho de cada profissional.", href: ativos[0] ? `/painel/profissionais/${ativos[0].id}` : "/painel/profissionais" },
   ];
 
+  if (carregando || passos.every((p) => p.feito)) return null;
+
   return (
-    <>
-      <CabecalhoPagina titulo={`Olá, ${usuario.nome.split(" ")[0]}`} descricao="Alguns passos para deixar sua agenda pronta." />
+    <section aria-labelledby={idTitulo} className="mb-6">
+      <h2 id={idTitulo} className="mb-2 text-sm font-medium text-stone-600">Alguns passos para deixar sua agenda pronta</h2>
       <Cartao className="divide-y divide-stone-100">
         {passos.map((passo, i) => (
           <Link key={passo.titulo} href={passo.href} className="flex items-center gap-4 p-4 hover:bg-stone-50 sm:p-5">
@@ -41,7 +43,7 @@ export function PrimeirosPassos() {
             <span className="min-w-0 flex-1">
               <span className="block font-medium text-stone-900">
                 {passo.titulo}
-                {passo.feito && !carregando && <span className="sr-only"> (feito)</span>}
+                {passo.feito && <span className="sr-only"> (feito)</span>}
               </span>
               <span className="block text-sm text-stone-600">{passo.texto}</span>
             </span>
@@ -49,19 +51,19 @@ export function PrimeirosPassos() {
           </Link>
         ))}
       </Cartao>
-      <LinkDaPaginaPublica slug={usuario.empresa.slug} />
-    </>
+    </section>
   );
 }
 
 /** Endereço que a empresa manda para os clientes agendarem sozinhos. */
-function LinkDaPaginaPublica({ slug }: { slug: string }) {
+export function LinkDaPaginaPublica() {
+  const { slug } = useUsuario().empresa;
   const [copiado, setCopiado] = useState(false);
   const caminho = `/empresa/${slug}`;
   const endereco = `${window.location.origin}${caminho}`; // o painel só renderiza no navegador
 
   return (
-    <Cartao className="mt-6 p-4 sm:p-5">
+    <Cartao className="p-4 sm:p-5">
       <p className="font-medium text-stone-900">Sua página de agendamento</p>
       <p className="mt-1 text-sm text-stone-600">Mande este link para os clientes marcarem sozinhos, a qualquer hora.</p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">

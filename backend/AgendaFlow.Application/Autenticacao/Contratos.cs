@@ -11,6 +11,12 @@ public sealed record EsqueciSenhaRequest(string Email);
 
 public sealed record RedefinirSenhaRequest(string Email, string Token, string NovaSenha);
 
+/// <summary>Quem recebeu o convite cria a senha pelo link e já entra.</summary>
+public sealed record AceitarConviteRequest(string Email, string Token, string Senha);
+
+/// <summary>Troca a própria senha (logado). As outras sessões do usuário são encerradas.</summary>
+public sealed record TrocarSenhaRequest(string SenhaAtual, string NovaSenha);
+
 // ---------- Respostas ----------
 
 /// <summary><c>FusoHorario</c> (IANA): a agenda mostra "hoje" e a hora atual no fuso da empresa, não no do navegador.</summary>

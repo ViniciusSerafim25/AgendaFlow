@@ -14,8 +14,9 @@ internal sealed class EmpresaConfig : IEntityTypeConfiguration<Empresa>
         b.Property(x => x.Slug).HasMaxLength(Slug.TamanhoMaximo).IsUnicode(false).IsRequired();
         b.HasIndex(x => x.Slug).IsUnique();
         b.Property(x => x.FusoHorario).HasMaxLength(64).IsUnicode(false).IsRequired();
-        b.Property(x => x.Telefone).HasMaxLength(20).IsUnicode(false);
-        b.Property(x => x.Email).HasMaxLength(256);
-        b.Property(x => x.Endereco).HasMaxLength(300);
+        b.Property(x => x.Telefone).HasMaxLength(Empresa.TelefoneMaximo).IsUnicode(false);
+        b.Property(x => x.Email).HasMaxLength(Empresa.EmailMaximo);
+        b.Property(x => x.Endereco).HasMaxLength(Empresa.EnderecoMaximo);
+        b.Property(x => x.Versao).IsRowVersion();
     }
 }

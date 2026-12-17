@@ -99,6 +99,7 @@ api.MapServicos();
 api.MapProfissionais();
 api.MapAgenda();
 api.MapPublico();
+api.MapEmpresa();
 
 app.Run();
 

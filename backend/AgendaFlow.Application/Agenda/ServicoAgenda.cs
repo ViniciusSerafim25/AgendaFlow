@@ -31,6 +31,19 @@ public sealed class ServicoAgenda(IAppDbContext db, IEmpresaAtual empresa, ITrav
         return [.. itens.Select(x => Resposta(x, fuso))];
     }
 
+    /// <summary>
+    /// Pedidos esperando confirmação (vêm da página pública quando a confirmação não é automática), do mais antigo
+    /// para o mais novo. Inclui os que já passaram sem ninguém resolver: também precisam de alguém.
+    /// </summary>
+    public async Task<PendentesResponse> PendentesAsync(int limite, CancellationToken ct)
+    {
+        var fuso = await leitor.FusoAsync(ct);
+        var consulta = Consulta().Where(x => x.Agendamento.Status == StatusAgendamento.Pendente);
+        var total = await consulta.CountAsync(ct);
+        var itens = await consulta.OrderBy(x => x.Agendamento.Inicio).Take(Math.Clamp(limite, 1, 50)).ToListAsync(ct);
+        return new PendentesResponse(total, [.. itens.Select(x => Resposta(x, fuso))]);
+    }
+
     public async Task<AgendamentoResponse> ObterAsync(Guid id, CancellationToken ct)
     {
         var fuso = await leitor.FusoAsync(ct);

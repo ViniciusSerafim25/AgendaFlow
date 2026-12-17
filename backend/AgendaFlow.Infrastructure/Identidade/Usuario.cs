@@ -14,6 +14,15 @@ public sealed class Usuario : IdentityUser<Guid>
     public string Nome { get; set; } = "";
     public PapelUsuario Papel { get; set; }
     public DateTimeOffset CriadoEm { get; set; }
+    /// <summary>
+    /// Acesso desligado pelo dono: não entra, não renova a sessão, não redefine a senha. Campo próprio (e não o
+    /// bloqueio do Identity) porque a redefinição de senha destrava o bloqueio, o que reativaria a conta.
+    /// </summary>
+    public DateTimeOffset? DesativadoEm { get; set; }
+
+    public bool Ativo => DesativadoEm is null;
+    /// <summary>Convidado que ainda não abriu o link e criou a senha.</summary>
+    public bool ConvitePendente => PasswordHash is null;
 }
 
 /// <summary>Gravado no banco: não renumere.</summary>

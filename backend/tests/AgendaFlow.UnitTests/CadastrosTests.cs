@@ -32,6 +32,18 @@ public sealed class CadastrosTests
     public void Slug_invalido_e_recusado(string? slug) => Assert.False(Slug.EhValido(slug));
 
     [Fact]
+    public void Empresa_guarda_contato_aparado_e_vazio_vira_nulo()
+    {
+        var e = new Empresa("Barbearia do Zé", "barbearia-do-ze", DateTimeOffset.UtcNow);
+        e.DefinirContato(" (11) 3333-4444 ", "  ", " Rua A, 10 ");
+        Assert.Equal("(11) 3333-4444", e.Telefone);
+        Assert.Null(e.Email);
+        Assert.Equal("Rua A, 10", e.Endereco);
+        Assert.Throws<RegraDeNegocioException>(() => e.DefinirContato("123", null, null));
+        Assert.Throws<RegraDeNegocioException>(() => e.DefinirContato(null, null, new string('x', Domain.Empresas.Empresa.EnderecoMaximo + 1)));
+    }
+
+    [Fact]
     public void Empresa_recusa_fuso_desconhecido()
     {
         var empresa = new Empresa("Barbearia do Zé", "barbearia-do-ze", DateTimeOffset.UtcNow);

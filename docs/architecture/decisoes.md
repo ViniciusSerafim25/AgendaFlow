@@ -306,3 +306,39 @@ antecedência mínima antes do início; depois disso, fala com a empresa. Códig
 **Abuso.** Limite por IP: 10 marcações/cancelamentos e 120 consultas por minuto (configuráveis). A vitrine é lida
 pelo servidor do Next (renderizada no servidor para SEO e link compartilhado), por isso fica fora do limite. Na
 produção (etapa 9) entram `ForwardedHeaders` (IP real atrás do proxy) e captcha, além do e-mail com o link.
+
+---
+
+## 17. Início, configurações e equipe: quem vê o quê, convite por link, acesso desativado
+
+**Dinheiro só para o dono.** O Início mostra para todos o que a equipe precisa no dia: os atendimentos de hoje e os
+pedidos esperando confirmação, com o botão de confirmar ali mesmo. Os números do mês (faturamento, faltas,
+atendimentos por profissional, serviços mais procurados) são do dono: a rota `/api/dashboard/mes` exige a política
+de dono, e a tela não oferece para a recepção. Esconder no menu é conveniência; quem decide é a API (403).
+
+**As contas ficam no banco, a regra fica num lugar só.** O mês segue o fuso da empresa (28/02 às 23:30 em São Paulo
+conta em fevereiro, mesmo já sendo março em UTC). A consulta agrupa por estado e origem no SQL Server (índice
+`(EmpresaId, Inicio)`), e uma função pura (`Indicadores.Somar`, com testes de unidade) diz o que é "realizado"
+(concluídos), "a receber" (pendentes e confirmados) e o que entra no total. O preço é o copiado na marcação: mudar o
+preço do serviço não reescreve o passado.
+
+**Configurações com versão.** `Empresas` ganhou `rowversion`: salvar com a versão antiga (outra aba, outra pessoa)
+dá 409, e a tela oferece recarregar. Endereço da página (slug) e fuso ficam só leitura: trocar o slug quebraria os
+links já divulgados e os links de cancelamento dos clientes; trocar o fuso moveria na tela todos os horários já
+marcados (o banco guarda UTC). Os dois pedem um tratamento próprio (redirecionar o slug antigo, decidir o que fazer
+com a agenda) que não compensa agora.
+
+**Convite por link, sem o dono saber a senha.** O dono informa nome, e-mail e papel; o usuário é criado sem senha e
+a API devolve um link (`/convite#email=...&token=...`) para o dono mandar por WhatsApp. O mesmo link vai por e-mail
+(hoje só no log; envio de verdade na etapa 9). O token é do Identity, com provedor próprio para valer 3 dias (o de
+redefinir senha vale 2 horas) e uma vez só: criar a senha troca o security stamp. "Novo link" troca o stamp antes de
+gerar outro, invalidando o anterior. Como o código vai depois do `#`, não aparece em log de servidor nenhum.
+
+**Desativar em vez de apagar.** `Usuarios.DesativadoEm` corta o acesso: não entra, não renova a sessão, não recebe
+link de redefinir senha, e as sessões abertas são revogadas na hora (o token de acesso já emitido vale no máximo
+15 minutos). Campo próprio, e não o bloqueio do Identity, porque redefinir a senha destrava o bloqueio e reativaria
+a conta. Ninguém desativa a si mesmo, e a empresa sempre fica com um dono ativo. "Desativado" só aparece para quem
+acerta a senha: com a senha errada a mensagem é a de sempre, e não dá para descobrir quais contas existem.
+
+**Trocar a própria senha** confere a atual e encerra as outras sessões do usuário; a do navegador em uso continua (o
+endpoint mora em `/api/auth`, onde o cookie de renovação chega e diz qual sessão manter).

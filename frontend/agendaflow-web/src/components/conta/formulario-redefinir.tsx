@@ -33,8 +33,9 @@ export function FormularioRedefinir() {
     const parametros = new URLSearchParams(window.location.hash.slice(1));
     const email = parametros.get("email");
     const token = parametros.get("token");
+    // Em desenvolvimento o efeito roda duas vezes; na segunda o fragmento já foi apagado: fica o que foi lido.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- o fragmento só existe no navegador
-    setLink(email && token ? { email, token } : null);
+    setLink((lido) => (email && token ? { email, token } : (lido ?? null)));
     // Tira o token da barra de endereço (histórico, capturas de tela).
     if (email && token) history.replaceState(null, "", window.location.pathname);
   }, []);

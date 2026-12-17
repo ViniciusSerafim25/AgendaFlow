@@ -24,8 +24,8 @@ erDiagram
 
 | Tabela | Conteúdo | Destaques |
 |---|---|---|
-| **Empresas** | Tenant: nome, `Slug` (página pública), fuso IANA, preferências da página pública | `Slug` único |
-| **Usuarios** (+ Claims, Logins, Tokens) | Login do painel (ASP.NET Core Identity), papel (Dono, Recepção) | Um usuário pertence a uma empresa |
+| **Empresas** | Tenant: nome, `Slug` (página pública), fuso IANA, contato, preferências da página pública | `Slug` único; `rowversion` (configurações salvas em duas abas) |
+| **Usuarios** (+ Claims, Logins, Tokens) | Login do painel (ASP.NET Core Identity), papel (Dono, Recepção), `DesativadoEm`; sem senha = convite pendente | Um usuário pertence a uma empresa |
 | **TokensRenovacao** | Sessões: hash SHA-256 do token de renovação, família, validade, uso e revogação | O token em si nunca é gravado; apagado em cascata com o usuário |
 | **Clientes** | Nome, telefone (só dígitos), e-mail, observações | Telefone único por empresa |
 | **Servicos** | Nome, duração, intervalo após, preço `decimal(10,2)`, ativo | |

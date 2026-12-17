@@ -63,3 +63,23 @@ internal sealed class RedefinirSenhaValidator : AbstractValidator<RedefinirSenha
         RuleFor(x => x.NovaSenha).SenhaNova();
     }
 }
+
+internal sealed class AceitarConviteValidator : AbstractValidator<AceitarConviteRequest>
+{
+    public AceitarConviteValidator()
+    {
+        RuleFor(x => x.Email).EmailValido();
+        RuleFor(x => x.Token).NotEmpty().WithMessage("Link incompleto. Copie o link inteiro do convite.");
+        RuleFor(x => x.Senha).SenhaNova();
+    }
+}
+
+internal sealed class TrocarSenhaValidator : AbstractValidator<TrocarSenhaRequest>
+{
+    public TrocarSenhaValidator()
+    {
+        RuleFor(x => x.SenhaAtual).NotEmpty().WithMessage("Informe a senha atual.");
+        RuleFor(x => x.NovaSenha).SenhaNova()
+            .NotEqual(x => x.SenhaAtual).WithMessage("A senha nova precisa ser diferente da atual.");
+    }
+}

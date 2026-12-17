@@ -31,6 +31,10 @@ interface ContextoSessao {
   garantir: () => Promise<void>;
   entrar: (email: string, senha: string) => Promise<UsuarioLogado>;
   cadastrar: (dados: DadosCadastro) => Promise<UsuarioLogado>;
+  /** Quem foi convidado cria a senha pelo link e já entra. */
+  aceitarConvite: (email: string, token: string, senha: string) => Promise<UsuarioLogado>;
+  /** Mostra o nome novo da empresa no menu depois de salvar as configurações. */
+  renomearEmpresa: (nome: string) => void;
   sair: () => Promise<void>;
 }
 
@@ -78,6 +82,17 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     [abrir],
   );
 
+  const aceitarConvite = useCallback(
+    async (email: string, token: string, senha: string) =>
+      abrir(await api<Sessao>("/api/auth/convite", { method: "POST", corpo: { email, token, senha } })),
+    [abrir],
+  );
+
+  const renomearEmpresa = useCallback((nome: string) => {
+    setEstado((atual) =>
+      atual.status === "ativa" ? { status: "ativa", usuario: { ...atual.usuario, empresa: { ...atual.usuario.empresa, nome } } } : atual);
+  }, []);
+
   const sair = useCallback(async () => {
     try {
       await api("/api/auth/sair", { method: "POST" });
@@ -86,7 +101,10 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     }
   }, [encerrar]);
 
-  const valor = useMemo(() => ({ estado, garantir, entrar, cadastrar, sair }), [estado, garantir, entrar, cadastrar, sair]);
+  const valor = useMemo(
+    () => ({ estado, garantir, entrar, cadastrar, aceitarConvite, renomearEmpresa, sair }),
+    [estado, garantir, entrar, cadastrar, aceitarConvite, renomearEmpresa, sair],
+  );
   return <Contexto value={valor}>{children}</Contexto>;
 }
 

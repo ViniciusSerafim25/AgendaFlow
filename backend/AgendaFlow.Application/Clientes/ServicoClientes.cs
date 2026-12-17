@@ -1,5 +1,6 @@
 using AgendaFlow.Application.Abstracoes;
 using AgendaFlow.Application.Comum;
+using AgendaFlow.Domain.Agenda;
 using AgendaFlow.Domain.Clientes;
 using AgendaFlow.Domain.Comum;
 using Microsoft.EntityFrameworkCore;
@@ -63,6 +64,47 @@ public sealed class ServicoClientes(IAppDbContext db, IEmpresaAtual empresa, Tim
             throw new ConflitoException("Este cliente tem agendamentos e não pode ser excluído; o histórico precisa dele.");
         db.Clientes.Remove(cliente);
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Agendamentos do cliente, do mais recente para o mais antigo, e um resumo de todos eles.</summary>
+    public async Task<HistoricoDoCliente> HistoricoAsync(Guid id, int? pagina, int? tamanho, CancellationToken ct)
+    {
+        if (!await db.Clientes.AnyAsync(c => c.Id == id, ct)) throw NaoEncontrado();
+        var (numero, porPagina) = Pagina<ItemDoHistorico>.Normalizar(pagina, tamanho);
+        var empresaId = empresa.Obrigatoria();
+        var fuso = HoraLocal.Fuso(await db.Empresas.Where(e => e.Id == empresaId).Select(e => e.FusoHorario).SingleAsync(ct));
+        var agora = relogio.GetUtcNow();
+        var doCliente = db.Agendamentos.AsNoTracking().Where(a => a.ClienteId == id);
+
+        var grupos = await doCliente.GroupBy(a => a.Status)
+            .Select(g => new { Status = g.Key, Quantidade = g.Count(), Soma = g.Sum(a => a.Preco) })
+            .ToListAsync(ct);
+        var ultimo = await doCliente.Where(a => a.Status == StatusAgendamento.Concluido)
+            .MaxAsync(a => (DateTimeOffset?)a.Inicio, ct);
+        var proximo = await doCliente
+            .Where(a => (a.Status == StatusAgendamento.Pendente || a.Status == StatusAgendamento.Confirmado) && a.Inicio >= agora)
+            .MinAsync(a => (DateTimeOffset?)a.Inicio, ct);
+
+        int Qtd(StatusAgendamento s) => grupos.Where(g => g.Status == s).Sum(g => g.Quantidade);
+        var resumo = new ResumoDoCliente(
+            Qtd(StatusAgendamento.Concluido), Qtd(StatusAgendamento.NaoCompareceu), Qtd(StatusAgendamento.Cancelado),
+            grupos.Where(g => g.Status == StatusAgendamento.Concluido).Sum(g => g.Soma),
+            ultimo is { } u ? HoraLocal.ParaLocal(u, fuso) : null,
+            proximo is { } p ? HoraLocal.ParaLocal(p, fuso) : null);
+
+        var total = grupos.Sum(g => g.Quantidade);
+        var linhas = await (
+                from a in doCliente
+                join pr in db.Profissionais on a.ProfissionalId equals pr.Id
+                join s in db.Servicos on a.ServicoId equals s.Id
+                orderby a.Inicio descending, a.Id
+                select new { a.Id, a.Inicio, Servico = s.Nome, Profissional = pr.Nome, a.Status, a.Origem, a.Preco })
+            .Skip((numero - 1) * porPagina).Take(porPagina)
+            .ToListAsync(ct);
+
+        var itens = linhas.Select(l => new ItemDoHistorico(
+            l.Id, HoraLocal.ParaLocal(l.Inicio, fuso), l.Servico, l.Profissional, l.Status.ToString(), l.Origem.ToString(), l.Preco)).ToList();
+        return new HistoricoDoCliente(resumo, new Pagina<ItemDoHistorico>(itens, total, numero, porPagina));
     }
 
     /// <summary>

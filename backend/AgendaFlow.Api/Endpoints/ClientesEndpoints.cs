@@ -15,6 +15,9 @@ public static class ClientesEndpoints
             .WithSummary("Lista paginada, com busca por nome, e-mail ou telefone.");
         g.MapGet("/{id:guid}", (Guid id, ServicoClientes s, CancellationToken ct) => s.ObterAsync(id, ct))
             .WithName("ObterCliente");
+        g.MapGet("/{id:guid}/agendamentos", (Guid id, int? pagina, int? tamanho, ServicoClientes s, CancellationToken ct) =>
+                s.HistoricoAsync(id, pagina, tamanho, ct))
+            .WithSummary("Histórico do cliente (mais recentes primeiro) e um resumo: atendimentos, faltas, total gasto, próximo horário.");
         g.MapPost("/", async (ClienteRequest pedido, ServicoClientes s, CancellationToken ct) =>
             {
                 var cliente = await s.CriarAsync(pedido, ct);

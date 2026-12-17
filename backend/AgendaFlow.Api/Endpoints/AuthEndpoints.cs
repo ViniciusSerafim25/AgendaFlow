@@ -39,6 +39,12 @@ public static class AuthEndpoints
         auth.MapPost("/redefinir-senha", RedefinirSenha).Validar<RedefinirSenhaRequest>()
             .AllowAnonymous().RequireRateLimiting(PoliticaLimite)
             .WithSummary("Troca a senha pelo link do e-mail e encerra todas as sessões abertas.");
+        auth.MapPost("/convite", AceitarConvite).Validar<AceitarConviteRequest>()
+            .AllowAnonymous().RequireRateLimiting(PoliticaLimite)
+            .WithSummary("Quem foi convidado cria a senha pelo link e a sessão já abre.");
+        auth.MapPost("/senha", TrocarSenha).Validar<TrocarSenhaRequest>()
+            .RequireRateLimiting(PoliticaLimite)
+            .WithSummary("Troca a própria senha (confere a atual). As outras sessões caem; esta continua.");
     }
 
     private static async Task<IResult> Cadastrar(CadastroRequest pedido, IServicoAutenticacao servico, HttpContext http, CancellationToken ct)
@@ -93,6 +99,20 @@ public static class AuthEndpoints
     private static async Task<IResult> RedefinirSenha(RedefinirSenhaRequest pedido, IServicoAutenticacao servico, CancellationToken ct)
     {
         await servico.RedefinirSenhaAsync(pedido, ct);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> AceitarConvite(AceitarConviteRequest pedido, IServicoAutenticacao servico, HttpContext http, CancellationToken ct)
+    {
+        var sessao = await servico.AceitarConviteAsync(pedido, ct);
+        GravarCookie(http, sessao);
+        return Results.Ok(sessao.Sessao);
+    }
+
+    // O cookie de renovação só vai para /api/auth: por isso a troca de senha mora aqui (e sabe qual sessão manter).
+    private static async Task<IResult> TrocarSenha(TrocarSenhaRequest pedido, ClaimsPrincipal usuario, IServicoAutenticacao servico, HttpContext http, CancellationToken ct)
+    {
+        await servico.TrocarSenhaAsync(EmpresaEndpoints.Eu(usuario), pedido, http.Request.Cookies[CookieRenovacao], ct);
         return Results.NoContent();
     }
 

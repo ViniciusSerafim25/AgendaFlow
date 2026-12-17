@@ -109,5 +109,5 @@ dotnet ef migrations add NomeDaMudanca --project backend/AgendaFlow.Infrastructu
 - [x] 5. Disponibilidade e agendamentos: grade, bloqueios, horários livres, conflito
 - [x] 6. Calendário: dia, semana e mês
 - [x] 7. Página pública de agendamento
-- [ ] 8. Dashboard e configurações
+- [x] 8. Dashboard e configurações
 - [ ] 9. Produção: Docker, deploy, Azure SQL, e-mail, demonstração
