@@ -71,7 +71,7 @@ export function EditorGrade({ inicial, somenteLeitura, aoSalvar }: {
                       disabled={somenteLeitura}
                       aria-label={`${NOMES_DIAS[dia]}, início da faixa ${i + 1}`}
                       onChange={(e) => mudarDia(dia, faixas.map((f, j) => (j === i ? { ...f, inicio: e.target.value } : f)))}
-                      className="h-9 rounded-lg border border-stone-300 bg-white px-2 text-sm disabled:bg-stone-50"
+                      className="h-9 rounded-lg border border-stone-300 bg-superficie px-2 text-sm disabled:bg-stone-50"
                     />
                     <span className="text-sm text-stone-500">até</span>
                     <input
@@ -81,7 +81,7 @@ export function EditorGrade({ inicial, somenteLeitura, aoSalvar }: {
                       disabled={somenteLeitura}
                       aria-label={`${NOMES_DIAS[dia]}, fim da faixa ${i + 1}`}
                       onChange={(e) => mudarDia(dia, faixas.map((f, j) => (j === i ? { ...f, fim: e.target.value } : f)))}
-                      className="h-9 rounded-lg border border-stone-300 bg-white px-2 text-sm disabled:bg-stone-50"
+                      className="h-9 rounded-lg border border-stone-300 bg-superficie px-2 text-sm disabled:bg-stone-50"
                     />
                     {!somenteLeitura && (
                       <Botao variante="fantasma" tamanho="sm" onClick={() => mudarDia(dia, faixas.filter((_, j) => j !== i))} aria-label={`Remover faixa ${i + 1} de ${NOMES_DIAS[dia]}`}>

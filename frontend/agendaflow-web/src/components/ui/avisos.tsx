@@ -28,7 +28,7 @@ export function ProvedorAvisos({ children }: { children: ReactNode }) {
             key={a.id}
             role={a.tipo === "erro" ? "alert" : "status"}
             className={`pointer-events-auto rounded-lg px-4 py-2.5 text-sm font-medium shadow-lg ${
-              a.tipo === "erro" ? "bg-red-700 text-white" : "bg-stone-900 text-white"
+              a.tipo === "erro" ? "bg-red-600 text-white" : "bg-stone-900 text-stone-50"
             }`}
           >
             {a.texto}

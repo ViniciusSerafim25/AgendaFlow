@@ -95,7 +95,7 @@ export function AgendarNaEmpresa({ pagina }: { pagina: PaginaPublica }) {
   });
 
   if (pagina.servicos.length === 0) {
-    return <p className="rounded-xl border border-stone-200 bg-white p-6 text-center text-stone-700">Esta empresa ainda não abriu horários para agendamento online.</p>;
+    return <p className="rounded-xl border border-stone-200 bg-superficie p-6 text-center text-stone-700">Esta empresa ainda não abriu horários para agendamento online.</p>;
   }
 
   return (
@@ -109,7 +109,7 @@ export function AgendarNaEmpresa({ pagina }: { pagina: PaginaPublica }) {
               aria-pressed={s.id === servicoId}
               onClick={() => escolherServico(s.id)}
               className={`rounded-xl border p-4 text-left transition-colors ${
-                s.id === servicoId ? "border-marca-700 bg-marca-50 ring-1 ring-marca-700" : "border-stone-200 bg-white hover:border-stone-300"
+                s.id === servicoId ? "border-marca-700 bg-marca-50 ring-1 ring-marca-700" : "border-stone-200 bg-superficie hover:border-stone-300"
               }`}
             >
               <span className="flex items-baseline justify-between gap-3">
@@ -133,7 +133,7 @@ export function AgendarNaEmpresa({ pagina }: { pagina: PaginaPublica }) {
                 aria-pressed={p.id === profissionalId}
                 onClick={() => { setProfissionalId(p.id); setDia(null); setHora(null); }}
                 className={`rounded-full border px-4 py-2 text-sm font-medium ${
-                  p.id === profissionalId ? "border-marca-700 bg-marca-700 text-white" : "border-stone-300 bg-white text-stone-800 hover:bg-stone-50"
+                  p.id === profissionalId ? "border-acao bg-acao text-white" : "border-stone-300 bg-superficie text-stone-800 hover:bg-stone-50"
                 }`}
               >
                 {p.nome}
@@ -182,7 +182,7 @@ export function AgendarNaEmpresa({ pagina }: { pagina: PaginaPublica }) {
                   aria-pressed={h === hora}
                   onClick={() => { setHora(h); setErroGeral(null); rolarPara(idDados); }}
                   className={`rounded-lg border py-2 text-sm font-medium tabular-nums ${
-                    h === hora ? "border-marca-700 bg-marca-700 text-white" : "border-stone-300 bg-white text-stone-800 hover:border-marca-600 hover:bg-marca-50"
+                    h === hora ? "border-acao bg-acao text-white" : "border-stone-300 bg-superficie text-stone-800 hover:border-marca-600 hover:bg-marca-50"
                   }`}
                 >
                   {h}
@@ -227,7 +227,7 @@ function Passo({ numero, titulo, id, children }: { numero: number; titulo: strin
   return (
     <section id={id} aria-label={titulo} className="scroll-mt-4">
       <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-stone-900">
-        <span className="flex size-6 items-center justify-center rounded-full bg-stone-900 text-xs text-white" aria-hidden="true">{numero}</span>
+        <span className="flex size-6 items-center justify-center rounded-full bg-stone-900 text-xs text-stone-50" aria-hidden="true">{numero}</span>
         {titulo}
       </h2>
       {children}

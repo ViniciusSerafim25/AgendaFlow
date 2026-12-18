@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* "dark:" vale quando o <html> tem a classe .dark (escolha da pessoa ou tema do aparelho; veja components/ui/tema.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Paleta: neutros "stone" e uma cor de marca (verde-azulado). Cores semânticas para o resto. */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -12,6 +15,71 @@
   --color-marca-700: #0f766e;
   --color-marca-800: #115e59;
   --color-marca-900: #134e4a;
+
+  /* Fundo de cartões, campos e menus (branco no claro). */
+  --color-superficie: #ffffff;
+  /* Botão principal (texto branco em cima). Separado de marca-700, que também é usada como cor de texto. */
+  --color-acao: #0f766e;
+  --color-acao-hover: #115e59;
+}
+
+/*
+ * Modo noturno: em vez de "dark:" em cada tela, as mesmas classes mudam de cor aqui.
+ * Os cinzas se invertem (stone-50 vira o fundo mais escuro, stone-900 o texto mais claro), a marca e as cores
+ * de aviso ganham versões para fundo escuro: os tons claros (50–200) viram fundos escuros e os escuros (700–950),
+ * que são usados como texto, viram tons claros. As cores usadas como fundo de botão com texto branco
+ * (acao, red-600, emerald-600, amber-500…) continuam iguais.
+ */
+html.dark {
+  color-scheme: dark;
+
+  --color-superficie: #1c1917;
+  --color-acao: #0f766e;
+  --color-acao-hover: #0d9488;
+
+  --color-stone-50: #0c0a09;
+  --color-stone-100: #262220;
+  --color-stone-200: #312c29;
+  --color-stone-300: #48423e;
+  --color-stone-400: #6f6863;
+  --color-stone-500: #9a938d;
+  --color-stone-600: #b8b2ac;
+  --color-stone-700: #d4cfca;
+  --color-stone-800: #e7e5e4;
+  --color-stone-900: #f5f5f4;
+
+  --color-marca-50: #0d2b28;
+  --color-marca-100: #123a36;
+  --color-marca-200: #1f5a53;
+  --color-marca-500: #2dd4bf;
+  --color-marca-600: #14b8a6;
+  --color-marca-700: #2dd4bf;
+  --color-marca-800: #5eead4;
+  --color-marca-900: #99f6e4;
+
+  --color-red-50: #2c1010;
+  --color-red-200: #5c1f1f;
+  --color-red-700: #f87171;
+  --color-red-800: #fca5a5;
+  --color-red-900: #fecaca;
+
+  --color-rose-50: #2c1018;
+  --color-rose-200: #5c1f30;
+  --color-rose-700: #fb7185;
+  --color-rose-800: #fda4af;
+  --color-rose-950: #ffe4e6;
+
+  --color-amber-50: #2a1f06;
+  --color-amber-100: #3a2b08;
+  --color-amber-200: #5c440d;
+  --color-amber-800: #fcd34d;
+  --color-amber-900: #fde68a;
+  --color-amber-950: #fef3c7;
+
+  --color-emerald-50: #062b1f;
+  --color-emerald-200: #0f4d38;
+  --color-emerald-800: #6ee7b7;
+  --color-emerald-950: #d1fae5;
 }
 
 @layer base {
@@ -26,6 +94,6 @@
     @apply outline-2 outline-offset-2 outline-marca-600;
   }
   dialog::backdrop {
-    @apply bg-stone-900/40 backdrop-blur-[1px];
+    @apply bg-black/40 backdrop-blur-[1px];
   }
 }

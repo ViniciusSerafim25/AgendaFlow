@@ -25,7 +25,7 @@ export function CalendarioMes({ mes, primeiro, ultimo, livres, escolhido, aoMuda
   const podeAvancar = proximo.slice(0, 7) <= ultimo.slice(0, 7);
 
   return (
-    <div className="rounded-xl border border-stone-200 bg-white p-3">
+    <div className="rounded-xl border border-stone-200 bg-superficie p-3">
       <div className="mb-2 flex items-center justify-between">
         <button type="button" onClick={() => aoMudarMes(anterior)} disabled={!podeVoltar} aria-label="Mês anterior"
           className="rounded-lg px-3 py-1.5 text-lg text-stone-700 hover:bg-stone-100 disabled:invisible">‹</button>
@@ -51,7 +51,7 @@ export function CalendarioMes({ mes, primeiro, ultimo, livres, escolhido, aoMuda
               onClick={() => aoEscolher(dia)}
               className={`aspect-square rounded-lg text-sm tabular-nums transition-colors ${
                 marcado
-                  ? "bg-marca-700 font-semibold text-white"
+                  ? "bg-acao font-semibold text-white"
                   : livre
                     ? "bg-marca-50 font-medium text-marca-900 hover:bg-marca-100"
                     : "text-stone-300"

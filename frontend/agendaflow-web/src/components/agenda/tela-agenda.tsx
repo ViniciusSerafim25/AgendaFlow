@@ -155,17 +155,17 @@ export function TelaAgenda() {
           <div className="flex flex-wrap items-center gap-2">
             <label className="sr-only" htmlFor="agenda-data">Ir para a data</label>
             <input id="agenda-data" type="date" value={data} onChange={(e) => ehData(e.target.value) && ir({ data: e.target.value })}
-              className="h-8 rounded-lg border border-stone-300 bg-white px-2 text-sm" />
+              className="h-8 rounded-lg border border-stone-300 bg-superficie px-2 text-sm" />
             <label className="sr-only" htmlFor="agenda-profissional">Profissional</label>
             <select id="agenda-profissional" value={escolhido?.id ?? ""} onChange={(e) => ir({ profissional: e.target.value || null })}
-              className="h-8 rounded-lg border border-stone-300 bg-white px-2 text-sm">
+              className="h-8 rounded-lg border border-stone-300 bg-superficie px-2 text-sm">
               <option value="">Todos os profissionais</option>
               {profissionais.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
             </select>
             <div className="flex rounded-lg border border-stone-300 p-0.5" role="group" aria-label="Visão">
               {VISOES.map((v) => (
                 <button key={v.valor} type="button" aria-pressed={visao === v.valor} onClick={() => ir({ visao: v.valor })}
-                  className={`rounded-md px-3 py-1 text-sm font-medium ${visao === v.valor ? "bg-stone-900 text-white" : "text-stone-600 hover:bg-stone-100"}`}>
+                  className={`rounded-md px-3 py-1 text-sm font-medium ${visao === v.valor ? "bg-stone-900 text-stone-50" : "text-stone-600 hover:bg-stone-100"}`}>
                   {v.rotulo}
                 </button>
               ))}

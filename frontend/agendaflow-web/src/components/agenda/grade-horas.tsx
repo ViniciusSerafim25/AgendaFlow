@@ -64,7 +64,7 @@ export function GradeHoras({ colunas, agora, larguraMinima, aoClicarHorario, aoA
     <div ref={rolagem} className="max-h-[calc(100dvh-15rem)] min-h-96 overflow-auto">
       <div style={{ minWidth: 56 + colunas.length * larguraMinima }}>
         {/* Cabeçalho fixo ao rolar */}
-        <div className="sticky top-0 z-20 flex border-b border-stone-200 bg-white">
+        <div className="sticky top-0 z-20 flex border-b border-stone-200 bg-superficie">
           <div className="w-14 shrink-0" />
           {colunas.map((c) => (
             <div key={c.chave} className={`min-w-0 flex-1 border-l border-stone-200 px-2 py-2 text-center text-sm ${c.destaque ? "bg-marca-50" : ""}`}>
@@ -126,7 +126,7 @@ function Coluna({ coluna, altura, y, horas, agora, aoClicarHorario, aoAbrirAgend
     <div className="relative min-w-0 flex-1 border-l border-stone-200 bg-stone-100" style={{ height: altura }}>
       {/* Expediente em branco sobre o fundo cinza (fora do expediente) */}
       {coluna.expediente.map((f, i) => (
-        <div key={i} className="pointer-events-none absolute inset-x-0 bg-white" style={{ top: y(f.inicio), height: y(f.fim) - y(f.inicio) }} />
+        <div key={i} className="pointer-events-none absolute inset-x-0 bg-superficie" style={{ top: y(f.inicio), height: y(f.fim) - y(f.inicio) }} />
       ))}
       {/* Linhas das horas e meias horas */}
       <div
@@ -153,7 +153,8 @@ function Coluna({ coluna, altura, y, horas, agora, aoClicarHorario, aoAbrirAgend
               className="absolute inset-x-0 z-[1] cursor-pointer border-y border-stone-300"
               style={{
                 top: topo, height: Math.max(y(faixa.fim) - topo, 12),
-                backgroundImage: "repeating-linear-gradient(135deg, rgb(120 113 108 / 0.14) 0 6px, rgb(245 245 244 / 0.85) 6px 12px)",
+                backgroundImage:
+                  "repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-stone-500) 14%, transparent) 0 6px, color-mix(in srgb, var(--color-stone-100) 85%, transparent) 6px 12px)",
               }}
             />
             <button

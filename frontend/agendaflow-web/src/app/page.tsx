@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Marca } from "@/components/marca";
+import { BotaoTema } from "@/components/ui/tema";
 
 export default function Inicio() {
   return (
@@ -7,8 +8,9 @@ export default function Inicio() {
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
         <Marca />
         <nav className="flex items-center gap-2 text-sm">
+          <BotaoTema />
           <Link href="/entrar" className="rounded-lg px-3 py-2 font-medium text-stone-700 hover:bg-stone-100">Entrar</Link>
-          <Link href="/cadastro" className="rounded-lg bg-marca-700 px-3 py-2 font-medium text-white hover:bg-marca-800">Criar conta</Link>
+          <Link href="/cadastro" className="rounded-lg bg-acao px-3 py-2 font-medium text-white hover:bg-acao-hover">Criar conta</Link>
         </nav>
       </header>
 
@@ -22,8 +24,8 @@ export default function Inicio() {
           para clínicas, salões, barbearias e consultórios.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/cadastro" className="rounded-lg bg-marca-700 px-5 py-3 font-medium text-white hover:bg-marca-800">Começar grátis</Link>
-          <Link href="/entrar" className="rounded-lg border border-stone-300 bg-white px-5 py-3 font-medium text-stone-800 hover:bg-stone-100">Já tenho conta</Link>
+          <Link href="/cadastro" className="rounded-lg bg-acao px-5 py-3 font-medium text-white hover:bg-acao-hover">Começar grátis</Link>
+          <Link href="/entrar" className="rounded-lg border border-stone-300 bg-superficie px-5 py-3 font-medium text-stone-800 hover:bg-stone-100">Já tenho conta</Link>
         </div>
       </main>
     </div>

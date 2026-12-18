@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Suspense, useLayoutEffect, useState, type ReactNode } from "react";
 import { useSessao } from "@/lib/api/sessao";
 import { Marca } from "@/components/marca";
+import { BotaoTema } from "@/components/ui/tema";
 import { SoNoNavegador } from "./tela-do-painel";
 
 const itens = [
@@ -103,6 +104,7 @@ function DadosUsuario({ aoNavegar }: { aoNavegar?: () => void }) {
         >
           {saindo ? "Saindo…" : "Sair"}
         </button>
+        <BotaoTema className="-my-2 ml-auto" />
       </div>
     </div>
   );
@@ -116,7 +118,7 @@ export function Moldura({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-full flex-1">
       {/* Menu lateral (telas largas) */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col justify-between border-r border-stone-200 bg-white p-4 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col justify-between border-r border-stone-200 bg-superficie p-4 lg:flex">
         <div className="space-y-6">
           <Marca href="/painel" className="px-2" />
           <Navegacao />
@@ -126,8 +128,10 @@ export function Moldura({ children }: { children: ReactNode }) {
 
       {/* Barra superior + gaveta (celular) */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-white px-4 py-3 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-stone-200 bg-superficie px-4 py-3 lg:hidden">
           <Marca href="/painel" />
+          <div className="flex items-center gap-1">
+          <BotaoTema />
           <button
             type="button"
             onClick={() => setMenuAberto(true)}
@@ -137,13 +141,14 @@ export function Moldura({ children }: { children: ReactNode }) {
           >
             <Icone d="M4 6h16M4 12h16M4 18h16" />
           </button>
+          </div>
         </header>
 
         {menuAberto && (
           <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-            <button type="button" className="absolute inset-0 bg-stone-900/40" aria-label="Fechar menu" onClick={() => setMenuAberto(false)} />
+            <button type="button" className="absolute inset-0 bg-black/40" aria-label="Fechar menu" onClick={() => setMenuAberto(false)} />
             <div
-              className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col justify-between bg-white p-4 shadow-xl"
+              className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col justify-between bg-superficie p-4 shadow-xl"
               onKeyDown={(e) => e.key === "Escape" && setMenuAberto(false)}
             >
               <div className="space-y-6">

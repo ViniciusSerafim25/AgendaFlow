@@ -14,7 +14,7 @@ interface Comum {
 }
 
 const estiloCampo = (erro?: string) =>
-  `block w-full rounded-lg border bg-white px-3 text-sm text-stone-900 placeholder:text-stone-400 disabled:bg-stone-100 ${
+  `block w-full rounded-lg border bg-superficie px-3 text-sm text-stone-900 placeholder:text-stone-400 disabled:bg-stone-100 ${
     erro ? "border-red-500 focus-visible:outline-red-600" : "border-stone-300"
   }`;
 

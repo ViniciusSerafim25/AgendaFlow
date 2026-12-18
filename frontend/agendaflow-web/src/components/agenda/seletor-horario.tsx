@@ -46,7 +46,7 @@ export function SeletorHorario({ servicoId, data, profissionalId, escolha, aoEsc
                     aria-label={`${h} com ${g.profissionalNome}`}
                     onClick={() => aoEscolher({ profissionalId: g.profissionalId, hora: h })}
                     className={`rounded-md border px-2.5 py-1 text-sm tabular-nums ${
-                      escolhido ? "border-marca-700 bg-marca-700 text-white" : "border-stone-300 bg-white text-stone-800 hover:border-marca-600 hover:bg-marca-50"
+                      escolhido ? "border-acao bg-acao text-white" : "border-stone-300 bg-superficie text-stone-800 hover:border-marca-600 hover:bg-marca-50"
                     }`}
                   >
                     {h}

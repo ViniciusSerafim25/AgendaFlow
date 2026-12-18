@@ -56,5 +56,5 @@ export function CabecalhoPagina({ titulo, descricao, children }: { titulo: strin
 }
 
 export function Cartao({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-stone-200 bg-white shadow-sm ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-stone-200 bg-superficie shadow-sm ${className}`}>{children}</div>;
 }

@@ -66,7 +66,7 @@ export function FormularioRedefinir() {
         <p className="rounded-lg border border-marca-200 bg-marca-50 px-4 py-3 text-sm text-marca-900">
           Senha alterada. Por segurança, as sessões abertas em outros aparelhos foram encerradas.
         </p>
-        <Link href="/entrar" className="block rounded-lg bg-marca-700 px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-marca-800">
+        <Link href="/entrar" className="block rounded-lg bg-acao px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-acao-hover">
           Entrar com a senha nova
         </Link>
       </div>

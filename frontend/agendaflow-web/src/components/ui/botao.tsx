@@ -1,9 +1,9 @@
 import type { ButtonHTMLAttributes } from "react";
 
 const variantes = {
-  primario: "bg-marca-700 text-white hover:bg-marca-800 disabled:bg-marca-700/60",
-  secundario: "border border-stone-300 bg-white text-stone-800 hover:bg-stone-100 disabled:text-stone-400",
-  perigo: "bg-red-600 text-white hover:bg-red-700 disabled:bg-red-600/60",
+  primario: "bg-acao text-white hover:bg-acao-hover disabled:bg-acao/60",
+  secundario: "border border-stone-300 bg-superficie text-stone-800 hover:bg-stone-100 disabled:text-stone-400",
+  perigo: "bg-red-600 text-white hover:brightness-90 disabled:bg-red-600/60",
   fantasma: "text-stone-700 hover:bg-stone-100 disabled:text-stone-400",
 } as const;
 

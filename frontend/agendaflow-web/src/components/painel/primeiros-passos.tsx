@@ -34,7 +34,7 @@ export function PrimeirosPassos() {
           <Link key={passo.titulo} href={passo.href} className="flex items-center gap-4 p-4 hover:bg-stone-50 sm:p-5">
             <span
               className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold ${
-                passo.feito ? "bg-marca-700 text-white" : "bg-stone-100 text-stone-600"
+                passo.feito ? "bg-acao text-white" : "bg-stone-100 text-stone-600"
               }`}
               aria-hidden="true"
             >

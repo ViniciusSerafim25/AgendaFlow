@@ -77,7 +77,7 @@ export function TelaClientes() {
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder="Buscar por nome, telefone ou e-mail"
-            className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm sm:max-w-sm"
+            className="h-10 w-full rounded-lg border border-stone-300 bg-superficie px-3 text-sm sm:max-w-sm"
           />
         </div>
 

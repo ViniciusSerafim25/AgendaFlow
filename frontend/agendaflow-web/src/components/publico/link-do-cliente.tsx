@@ -34,7 +34,7 @@ export function LinkDoCliente({ slug, codigo }: { slug: string; codigo: string }
   if (consulta.isError) {
     const naoExiste = consulta.error instanceof ErroApi && consulta.error.status === 404;
     return (
-      <div role="alert" className="rounded-xl border border-stone-200 bg-white p-6 text-center">
+      <div role="alert" className="rounded-xl border border-stone-200 bg-superficie p-6 text-center">
         <p className="font-medium text-stone-900">{naoExiste ? "Agendamento não encontrado." : "Não foi possível carregar."}</p>
         <p className="mt-1 text-sm text-stone-600">{naoExiste ? "Confira se o link foi copiado inteiro." : mensagemDoErro(consulta.error)}</p>
       </div>
@@ -58,14 +58,14 @@ export function LinkDoCliente({ slug, codigo }: { slug: string; codigo: string }
         {cancelado && <p className="mt-1 text-sm text-stone-700">O horário foi liberado.</p>}
       </div>
 
-      <dl className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white text-sm">
+      <dl className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-superficie text-sm">
         <Linha rotulo="Serviço">{a.servicoNome} · {formatarMoeda(a.preco)}</Linha>
         <Linha rotulo="Quando"><span className="first-letter:uppercase">{dataPorExtenso(dataDe(a.inicio))}</span>, {horaDe(minutosDe(a.inicio))} às {horaDe(minutosDe(a.fim))}</Linha>
         <Linha rotulo="Com">{a.profissionalNome}</Linha>
       </dl>
 
       {novo && !cancelado && (
-        <div className="rounded-xl border border-marca-200 bg-white p-4">
+        <div className="rounded-xl border border-marca-200 bg-superficie p-4">
           <p className="text-sm font-medium text-stone-900">Guarde este link</p>
           <p className="mt-1 text-sm text-stone-600">É por ele que você vê ou cancela este agendamento.</p>
           <div className="mt-3 flex gap-2">

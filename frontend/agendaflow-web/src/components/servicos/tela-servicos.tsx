@@ -52,7 +52,7 @@ export function TelaServicos() {
               type="button"
               onClick={() => setFiltro(f)}
               aria-pressed={filtro === f}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${filtro === f ? "bg-stone-900 text-white" : "text-stone-600 hover:bg-stone-100"}`}
+              className={`rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${filtro === f ? "bg-stone-900 text-stone-50" : "text-stone-600 hover:bg-stone-100"}`}
             >
               {f}
             </button>

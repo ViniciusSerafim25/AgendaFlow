@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { SCRIPT_TEMA } from "@/lib/tema";
 import { Provedores } from "./provedores";
 import "./globals.css";
 
@@ -12,7 +13,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} h-full`}>
+    // suppressHydrationWarning: o script abaixo põe a classe .dark antes do React chegar.
+    <html lang="pt-BR" className={`${inter.variable} h-full`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">
         <Provedores>{children}</Provedores>
       </body>

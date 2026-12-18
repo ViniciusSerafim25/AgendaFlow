@@ -38,7 +38,7 @@ export function VisaoMes({ data, hoje, agendamentos, bloqueios, aoAbrirDia }: {
               className={`flex min-h-28 flex-col gap-1 border-b border-l border-stone-200 p-1.5 text-left align-top hover:bg-stone-50 [&:nth-child(7n+1)]:border-l-0 ${foraDoMes ? "bg-stone-50/70 text-stone-400" : ""}`}
             >
               <span className="flex items-center justify-between">
-                <span className={`inline-flex size-7 items-center justify-center rounded-full text-sm ${dia === hoje ? "bg-marca-700 font-semibold text-white" : ""}`}>
+                <span className={`inline-flex size-7 items-center justify-center rounded-full text-sm ${dia === hoje ? "bg-acao font-semibold text-white" : ""}`}>
                   {Number(dia.slice(8))}
                 </span>
                 {bloqueado && <span className="rounded bg-stone-200 px-1.5 text-[11px] font-medium text-stone-600">Bloqueio</span>}

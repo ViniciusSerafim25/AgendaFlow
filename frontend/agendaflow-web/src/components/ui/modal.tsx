@@ -36,7 +36,7 @@ export function Modal({ aberto, aoFechar, titulo, descricao, children, largura =
       // Clique no fundo escuro (fora do conteúdo) fecha.
       onClick={(e) => e.target === ref.current && aoFechar()}
       aria-labelledby={idTitulo}
-      className={`m-auto w-[calc(100%-2rem)] ${largura} rounded-xl bg-white p-0 text-stone-900 shadow-xl`}
+      className={`m-auto w-[calc(100%-2rem)] ${largura} rounded-xl bg-superficie p-0 text-stone-900 shadow-xl`}
     >
       {aberto && (
         <div className="p-5 sm:p-6">

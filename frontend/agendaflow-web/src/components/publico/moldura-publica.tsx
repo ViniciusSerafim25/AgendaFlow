@@ -1,14 +1,16 @@
 import type { ReactNode } from "react";
 import type { PaginaPublica } from "@/lib/api/tipos";
 import { formatarTelefone, soDigitos } from "@/lib/formatos";
+import { BotaoTema } from "@/components/ui/tema";
 
 /** Cabeçalho com os dados da empresa e o conteúdo centralizado, pensado primeiro para o celular. */
 export function MolduraPublica({ pagina, children }: { pagina: PaginaPublica; children: ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col bg-stone-50">
-      <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto max-w-2xl px-4 py-6">
-          <h1 className="text-2xl font-semibold tracking-tight text-stone-900">{pagina.nome}</h1>
+      <header className="border-b border-stone-200 bg-superficie">
+        <div className="relative mx-auto max-w-2xl px-4 py-6">
+          <BotaoTema className="absolute right-2 top-4" />
+          <h1 className="pr-10 text-2xl font-semibold tracking-tight text-stone-900">{pagina.nome}</h1>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-600">
             {pagina.endereco && <span>{pagina.endereco}</span>}
             {pagina.telefone && (
